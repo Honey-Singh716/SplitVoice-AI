@@ -1,86 +1,120 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FolderOpen, HardDrive, Upload } from "lucide-react";
-import { getConfig, listJobs, listProjects } from "../lib/endpoints";
-import { PageHeader } from "../components/AppLayout";
+import { Mic2, Music2, ArrowRight, Users, Activity, FileAudio } from "lucide-react";
+import { listAssets, listJobs, listProjects } from "../lib/endpoints";
+import { useAuth } from "../lib/auth";
 import { Badge, EmptyState, ErrorState, Spinner } from "../components/ui/Feedback";
-import type { JobStatus } from "../lib/types";
+import type { JobStatus, ProcessingType } from "../lib/types";
 
 const STATUS_TONE: Record<JobStatus, "green" | "blue" | "red" | "amber" | "neutral"> = {
   completed: "green", running: "blue", pending: "amber",
   failed: "red", cancelled: "neutral",
 };
 
+/** Dashboard — ported from VoiceSplit-Workspace.html reference:
+ *  welcome header, two mode cards, stats row, recent projects table. */
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const first = user?.email?.split("@")[0]?.split(/[._-]/)[0] ?? "there";
   const projects = useQuery({ queryKey: ["projects"], queryFn: listProjects });
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: () => listJobs() });
-  const config = useQuery({ queryKey: ["config"], queryFn: getConfig, staleTime: 60_000 });
+  const assets = useQuery({ queryKey: ["assets"], queryFn: listAssets });
 
-  const recent = (jobs.data ?? []).slice(0, 5);
   const active = (jobs.data ?? []).filter((j) => j.status === "pending" || j.status === "running");
+  const recent = (jobs.data ?? []).slice(0, 6);
+
+  const MODES: { icon: typeof Mic2; title: string; desc: string; type: ProcessingType; music?: boolean }[] = [
+    { icon: Mic2, title: "Human voices", desc: "Isolate individual speakers", type: "speech_separation" },
+    { icon: Music2, title: "Music stems", desc: "Split a song into stems", type: "music_separation", music: true },
+  ];
 
   return (
     <div>
-      <PageHeader
-        title="Dashboard"
-        subtitle="Overview of your separation work."
-        action={<Link to="/upload" className="btn-primary"><Upload className="h-4 w-4" /> New separation</Link>}
-      />
-
-      {/* stat cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="card p-5">
-          <div className="flex items-center gap-2 text-sm text-mist-400"><FolderOpen className="h-4 w-4" /> Projects</div>
-          <div className="mt-2 text-3xl font-bold">{projects.data?.length ?? "—"}</div>
-        </div>
-        <div className="card p-5">
-          <div className="flex items-center gap-2 text-sm text-mist-400"><HardDrive className="h-4 w-4" /> Active jobs</div>
-          <div className="mt-2 text-3xl font-bold">{jobs.data ? active.length : "—"}</div>
-        </div>
-        <div className="card p-5">
-          <div className="text-sm text-mist-400">Storage quota</div>
-          <div className="mt-2 text-3xl font-bold">
-            {config.data ? `${(config.data.limits.storage_quota_bytes / 1024 ** 3).toFixed(0)} GB` : "—"}
-          </div>
-          <div className="text-2xs text-mist-500">plan limit</div>
-        </div>
+      <div className="mb-8">
+        <h1 className="text-[clamp(24px,2.2vw,30px)] font-bold tracking-[-0.03em]">
+          Welcome back, {first}
+        </h1>
+        <p className="mt-1 text-sm text-mist-400">Choose what you want to separate.</p>
       </div>
 
-      {/* recent jobs */}
-      <h2 className="mb-3 mt-8 text-lg font-semibold">Recent jobs</h2>
-      {jobs.isLoading && <Spinner />}
-      {jobs.error && <ErrorState message={(jobs.error as Error).message} onRetry={() => jobs.refetch()} />}
-      {jobs.data?.length === 0 && (
-        <EmptyState
-          icon={<Upload className="h-8 w-8" />}
-          title="No jobs yet"
-          body="Upload an audio file to separate overlapping voices."
-          action={<Link to="/upload" className="btn-primary mt-2">Upload audio</Link>}
-        />
-      )}
-      <ul className="space-y-2">
-        {recent.map((j) => (
-          <li key={j.id}>
-            <Link
-              to={`/jobs/${j.id}`}
-              className="card flex items-center justify-between px-4 py-3 transition-colors hover:border-accent-600/50"
-            >
-              <div>
-                <div className="text-sm font-medium capitalize">
-                  {j.processing_type.replace(/_/g, " ")}
-                </div>
-                <div className="text-2xs text-mist-500">{new Date(j.created_at).toLocaleString()}</div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="h-1.5 w-24 overflow-hidden rounded bg-ink-700">
-                  <div className="h-full bg-accent-500" style={{ width: `${Math.round(j.progress * 100)}%` }} />
-                </div>
-                <Badge tone={STATUS_TONE[j.status]}>{j.status}</Badge>
-              </div>
-            </Link>
-          </li>
+      {/* mode cards */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {MODES.map((m) => (
+          <Link key={m.type} to={`/upload?type=${m.type}`}
+            className="card group relative overflow-hidden p-6 transition hover:-translate-y-0.5 hover:border-accent-500/40">
+            <div className="flex items-start justify-between">
+              <span className={`grid h-11 w-11 place-items-center rounded-xl ${
+                m.music ? "bg-violet-500/15 text-violet-300" : "bg-accent-500/15 text-accent-300"
+              }`}>
+                <m.icon className="h-5 w-5" aria-hidden />
+              </span>
+              <ArrowRight className="h-5 w-5 text-mist-500 transition group-hover:translate-x-1 group-hover:text-accent-300" aria-hidden />
+            </div>
+            <h2 className="mt-4 text-lg font-bold">{m.title}</h2>
+            <p className="mt-1 text-sm text-mist-400">{m.desc}</p>
+          </Link>
         ))}
-      </ul>
+      </div>
+
+      {/* stats */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        {[
+          { icon: Users, label: "Projects", value: projects.data?.length ?? "—" },
+          { icon: Activity, label: "Active jobs", value: jobs.data ? active.length : "—" },
+          { icon: FileAudio, label: "Files", value: assets.data?.length ?? "—" },
+        ].map((s) => (
+          <div key={s.label} className="card flex items-center gap-4 p-5">
+            <s.icon className="h-5 w-5 text-accent-400" aria-hidden />
+            <div>
+              <p className="text-xs text-mist-500">{s.label}</p>
+              <p className="text-2xl font-bold">{s.value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* recent jobs table */}
+      <div className="mt-8 flex items-center justify-between">
+        <h2 className="text-lg font-bold">Recent projects</h2>
+        <Link to="/projects" className="text-sm font-semibold text-accent-300 hover:underline">View all →</Link>
+      </div>
+
+      {jobs.isLoading && <div className="mt-4"><Spinner /></div>}
+      {jobs.error && <div className="mt-4"><ErrorState message={(jobs.error as Error).message} onRetry={() => jobs.refetch()} /></div>}
+      {jobs.data?.length === 0 && (
+        <div className="mt-4">
+          <EmptyState
+            icon={<FileAudio className="h-8 w-8" />}
+            title="No jobs yet"
+            body="Upload an audio file to separate overlapping voices or music."
+            action={<Link to="/upload" className="btn-primary mt-2">Upload audio</Link>}
+          />
+        </div>
+      )}
+
+      {recent.length > 0 && (
+        <div className="card mt-4 overflow-hidden">
+          <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 border-b border-ink-700 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-mist-500">
+            <span>Job</span><span>Mode</span><span>Progress</span><span>Status</span>
+          </div>
+          {recent.map((j) => (
+            <Link key={j.id} to={`/jobs/${j.id}`}
+              className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 border-b border-ink-800 px-5 py-3.5 text-sm transition last:border-0 hover:bg-ink-900/60">
+              <span className="truncate font-medium capitalize">
+                {j.processing_type.replace(/_/g, " ")}
+                <span className="ml-2 text-2xs font-normal text-mist-500">
+                  {new Date(j.created_at).toLocaleDateString()}
+                </span>
+              </span>
+              <span className="text-mist-400">{j.processing_type === "music_separation" ? "Music" : "Speech"}</span>
+              <span className="h-1.5 w-20 overflow-hidden rounded-full bg-ink-700">
+                <span className="block h-full bg-accent-400" style={{ width: `${Math.round(j.progress * 100)}%` }} />
+              </span>
+              <Badge tone={STATUS_TONE[j.status]}>{j.status}</Badge>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

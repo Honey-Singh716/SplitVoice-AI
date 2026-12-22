@@ -43,7 +43,9 @@ export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null);
   const [meta, setMeta] = useState<FileMeta | null>(null);
   const [projectId, setProjectId] = useState(params.get("project") ?? "");
-  const [processingType, setProcessingType] = useState<ProcessingType>("speech_separation");
+  const [processingType, setProcessingType] = useState<ProcessingType>(
+    (params.get("type") as ProcessingType) === "music_separation" ? "music_separation" : "speech_separation",
+  );
   const isMusic = processingType === "music_separation" || processingType === "singing_separation";
   const [maxSpeakers, setMaxSpeakers] = useState(2);
   const [autoStart, setAutoStart] = useState(true);
