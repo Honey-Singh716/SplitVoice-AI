@@ -1,7 +1,7 @@
 /** Shared API types mirroring backend app/schemas/*.py and docs/api-contract.md. */
 
 export type JobStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
-export type ProcessingType = "speech_separation" | "singing_separation";
+export type ProcessingType = "speech_separation" | "singing_separation" | "music_separation";
 export type ProjectStatus = "active" | "archived";
 
 export interface User {
@@ -82,6 +82,7 @@ export interface PublicConfig {
   features: {
     speech_separation: boolean;
     singing_separation: boolean;
+    music_separation: boolean;
     max_upload_bytes: number;
     allowed_extensions: string[];
   };

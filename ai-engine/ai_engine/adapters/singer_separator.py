@@ -54,7 +54,7 @@ class StemSeparationAdapter:
     isolation is not claimed.
     """
     name = "demucs-stems"
-    supported_modes = {SeparationMode.SINGING}
+    supported_modes = {SeparationMode.SINGING, SeparationMode.MUSIC}
     max_speakers = 1  # one combined vocal stem — honest capability
     license = "MIT (demucs code+weights)"
     weights_size_mb = 300

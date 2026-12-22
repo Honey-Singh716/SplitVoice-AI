@@ -43,6 +43,7 @@ export default function UploadPage() {
   const [meta, setMeta] = useState<FileMeta | null>(null);
   const [projectId, setProjectId] = useState(params.get("project") ?? "");
   const [processingType, setProcessingType] = useState<ProcessingType>("speech_separation");
+  const isMusic = processingType === "music_separation" || processingType === "singing_separation";
   const [maxSpeakers, setMaxSpeakers] = useState(2);
   const [autoStart, setAutoStart] = useState(true);
   const [stage, setStage] = useState<string | null>(null);
@@ -209,10 +210,10 @@ export default function UploadPage() {
             <h2 className="mb-4 font-semibold">Processing</h2>
             <div className="space-y-4">
               <div>
-                <span className="label" id="ptype-label">Mode</span>
+                <span className="label" id="ptype-label">What would you like to separate?</span>
                 <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="ptype-label">
-                  {([["speech_separation", "Speech", "Voices in conversation"],
-                     ["singing_separation", "Singing", "Stems only — experimental"]] as const).map(([v, t, d]) => (
+                  {([["speech_separation", "Human voices", "Individual speaker tracks"],
+                     ["music_separation", "Music", "Vocals, drums, bass & more"]] as const).map(([v, t, d]) => (
                     <button
                       key={v} type="button" role="radio"
                       aria-checked={processingType === v}
@@ -228,13 +229,18 @@ export default function UploadPage() {
                     </button>
                   ))}
                 </div>
-                {processingType === "singing_separation" && (
-                  <p className="mt-2 rounded-md border border-amber-700/40 bg-amber-950/20 p-2 text-2xs text-amber-300">
-                    Experimental: current models separate vocals from instruments —
-                    they do not isolate individual singers.
-                  </p>
+                {isMusic && (
+                  <div className="mt-2 rounded-md border border-ink-600 bg-ink-850/60 p-3 text-2xs leading-5 text-mist-400">
+                    <p className="font-medium text-mist-200">Expected stems</p>
+                    <p className="mt-1">
+                      Vocals · Drums · Bass · Other instruments — 4 tracks.
+                      Guitar and piano are <em>not</em> separated individually
+                      by the current model. Results vary with mix complexity.
+                    </p>
+                  </div>
                 )}
               </div>
+              {!isMusic && (
               <div>
                 <label htmlFor="speakers" className="label">Max speakers</label>
                 <select id="speakers" className="input" value={maxSpeakers}
@@ -246,6 +252,7 @@ export default function UploadPage() {
                   e.g. SepFormer outputs 2 sources.
                 </p>
               </div>
+              )}
               <div>
                 <label htmlFor="project" className="label">Project <span className="text-mist-500">(optional)</span></label>
                 <select id="project" className="input" value={projectId}

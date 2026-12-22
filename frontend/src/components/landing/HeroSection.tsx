@@ -133,8 +133,9 @@ export default function HeroSection() {
             <span className="text-accent-400">To Be Heard.</span>
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-7 text-mist-300">
-            Separate overlapping voices with AI-powered audio processing. Turn
-            complicated recordings into clearer, individual speaker tracks.
+            Separate overlapping voices and music with AI-powered audio
+            processing. Turn complicated recordings into clearer, individual
+            speaker tracks and stems.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link

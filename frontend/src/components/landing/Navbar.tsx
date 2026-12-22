@@ -5,6 +5,7 @@ import { useAuth } from "../../lib/auth";
 
 const LINKS = [
   { label: "Features", href: "#features" },
+  { label: "Music", href: "#music" },
   { label: "How It Works", href: "#how-it-works" },
   { label: "Use Cases", href: "#use-cases" },
   { label: "Technology", href: "#technology" },

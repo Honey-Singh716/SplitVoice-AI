@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 JobStatus = Literal["pending", "running", "completed", "failed", "cancelled"]
-ProcessingType = Literal["speech_separation", "singing_separation"]
+ProcessingType = Literal["speech_separation", "singing_separation", "music_separation"]
 
 
 class JobCreate(BaseModel):

@@ -20,7 +20,8 @@ def public_config() -> dict:
         "env": settings.backend_env,
         "features": {
             "speech_separation": True,
-            "singing_separation": True,   # capability flag; model may be unavailable
+            "singing_separation": True,   # legacy alias for music stems
+            "music_separation": True,     # vocals/drums/bass/other via Demucs
             "max_upload_bytes": settings.max_upload_bytes,
             "allowed_extensions": sorted(settings.allowed_extensions_set),
         },

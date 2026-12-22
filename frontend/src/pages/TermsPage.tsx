@@ -16,7 +16,10 @@ export default function TermsPage() {
         are captured where required by law.</p>
         <p><strong className="text-mist-100">Acceptable use.</strong> No
         unlawful content, no attempts to probe or abuse the API, no uploading
-        malware. Rate limits and quotas exist to keep the free tier viable.</p>
+        malware. You may only process recordings you own or have licensed —
+        VoiceSplit is not a tool for bypassing copyright, and separated stems
+        may not be redistributed as the original recording. Rate limits and
+        quotas exist to keep the service viable.</p>
         <p><strong className="text-mist-100">Availability.</strong> The service
         is provided "as is" during its foundation stage. Processing depends on
         processing capacity and model availability; we do not guarantee

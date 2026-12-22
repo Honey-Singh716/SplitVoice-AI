@@ -10,7 +10,8 @@ import numpy as np
 
 class SeparationMode(str, enum.Enum):
     SPEECH = "speech"
-    SINGING = "singing"
+    SINGING = "singing"   # legacy mode name — per-singer aspiration
+    MUSIC = "music"       # stem separation: vocals/drums/bass/other
 
 
 class ModelNotAvailableError(RuntimeError):

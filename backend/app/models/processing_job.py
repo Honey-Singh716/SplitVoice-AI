@@ -29,7 +29,8 @@ class JobStatus(str, enum.Enum):
 
 class ProcessingType(str, enum.Enum):
     SPEECH_SEPARATION = "speech_separation"
-    SINGING_SEPARATION = "singing_separation"
+    SINGING_SEPARATION = "singing_separation"   # legacy alias for music stems
+    MUSIC_SEPARATION = "music_separation"
 
 
 class ProcessingJob(Base):

@@ -99,6 +99,11 @@ def next_job(
     upload_bucket = settings.storage_bucket_uploads
     result_bucket = settings.storage_bucket_results
 
+    # Engine modes: speech -> speaker separation; music/singing -> stem separation.
+    # Stem jobs need one upload slot per stem (Demucs: vocals/drums/bass/other),
+    # not per max_speakers.
+    is_music = job.processing_type.value in ("singing_separation", "music_separation")
+    expected_tracks = 4 if is_music else int(job.config.get("max_speakers", 2))
     result_uploads = [
         {
             "track_index": i,
@@ -107,12 +112,13 @@ def next_job(
                 result_bucket, storage.track_object_path(job.user_id, job.id, i), expires_in=7200
             ),
         }
-        for i in range(int(job.config.get("max_speakers", 2)))
+        for i in range(expected_tracks)
     ]
     return {
         "job": {
             "job_id": job.id,
-            "mode": "singing" if job.processing_type.value == "singing_separation" else "speech",
+            "mode": "music" if job.processing_type.value == "music_separation"
+                    else "singing" if is_music else "speech",
             "processing_type": job.processing_type.value,
             "config": job.config,
             "source": {
