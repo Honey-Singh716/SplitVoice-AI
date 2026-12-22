@@ -42,10 +42,12 @@ class BackendClient:
             "stage": stage, "percent": percent, "message": message,
         }, params={"worker_id": self._cfg.worker_id})
 
-    def complete(self, job_id: str, tracks: list[dict], warnings: list[str] | None = None) -> None:
-        self._post(f"/api/v1/worker/jobs/{job_id}/complete", {
-            "tracks": tracks, "warnings": warnings or [],
-        }, params={"worker_id": self._cfg.worker_id})
+    def complete(self, job_id: str, payload: dict) -> None:
+        """payload matches backend WorkerResult schema:
+        {tracks, model_name, model_version, device, processing_duration,
+         metadata, warnings}."""
+        self._post(f"/api/v1/worker/jobs/{job_id}/complete", payload,
+                   params={"worker_id": self._cfg.worker_id})
 
     def fail(self, job_id: str, code: str, message: str, retryable: bool = False) -> None:
         self._post(f"/api/v1/worker/jobs/{job_id}/error", {

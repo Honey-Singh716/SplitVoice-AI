@@ -1,8 +1,13 @@
-torch>=2.2
-torchaudio>=2.2
+# Core (always needed)
 numpy>=1.26
 soundfile>=0.12
-# Heavy/optional deps are imported lazily inside adapters:
-#   demucs   — only needed for singing mode
-#   pyannote — only needed for diarization labeling
-# ffmpeg   — system binary, not a pip package
+scipy>=1.11
+huggingface_hub>=0.24
+
+# Inference runtime
+# torch>=2.2            # CPU wheel is fine; install per platform
+
+# Per-capability extras (install only what you use):
+# speechbrain>=1.0      # -> speech separation (SepFormer) + speaker embeddings (ECAPA)
+# demucs>=4.0           # -> stem separation (vocals/instrumental; NOT per-singer)
+# pyannote.audio>=3.1   # -> diarization (needs HF_TOKEN + gated model access)

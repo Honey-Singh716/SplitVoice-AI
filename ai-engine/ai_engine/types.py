@@ -22,7 +22,7 @@ class AudioInput:
     """A decoded mono/stereo mixture ready for separation."""
     waveform: np.ndarray          # shape (channels, samples), float32, [-1, 1]
     sample_rate: int
-    source_path: Path
+    source_path: Path | None
     duration_ms: int = 0
 
 

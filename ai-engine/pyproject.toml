@@ -1,20 +1,27 @@
 [project]
 name = "voicesplit-ai-engine"
-version = "0.1.0"
+version = "0.2.0"
 description = "Model-agnostic voice separation engine for VoiceSplit AI"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.26",
     "soundfile>=0.12",
+    "scipy>=1.11",
+    "huggingface_hub>=0.24",
 ]
 
 [project.optional-dependencies]
 inference = [
     "torch>=2.2",
-    "torchaudio>=2.2",
+]
+speech = [
+    "speechbrain>=1.0",
 ]
 singing = [
     "demucs>=4.0",
+]
+diarization = [
+    "pyannote.audio>=3.1",
 ]
 dev = [
     "pytest>=8.0",

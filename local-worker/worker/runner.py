@@ -1,15 +1,20 @@
-"""Job execution pipeline — Phase 1 stub.
+"""Job execution pipeline — real, end-to-end.
 
-Downloads source via signed URL, decodes with ffmpeg, runs the selected
-ai-engine adapter, encodes tracks, uploads via signed PUT URLs, reports
-completion. The orchestration is real; the model inference itself raises
-ModelNotAvailableError until weights are provisioned — by design.
+download (signed URL) -> ai_engine.pipeline.run_separation -> upload each
+track WAV via its signed PUT URL -> report completion with real metadata.
+
+The worker never sees user credentials — only short-lived signed URLs.
+Model weights must be provisioned beforehand (`ai_engine.cli download`);
+missing weights -> ModelNotAvailableError -> non-retryable job failure.
 """
 from __future__ import annotations
 
 import logging
+import shutil
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from worker.client import BackendClient
 from worker.config import WorkerConfig
@@ -27,19 +32,24 @@ class JobRunner:
         workdir = self._cfg.workspace_dir / job_id
         workdir.mkdir(parents=True, exist_ok=True)
         try:
-            self._client.progress(job_id, "downloading", 5)
+            self._client.progress(job_id, "downloading", 0.02)
             source = self._download_source(offer, workdir)
 
-            self._client.progress(job_id, "probing", 15)
-            audio = self._decode(source)  # Phase 1: ffmpeg -> AudioInput
+            self._client.progress(job_id, "separating", 0.10)
+            tracks, files, model_name, elapsed = self._separate(offer, source, workdir)
 
-            self._client.progress(job_id, "separating", 25)
-            tracks = self._separate(audio, offer)  # raises ModelNotAvailableError today
+            self._client.progress(job_id, "uploading", 0.85)
+            results = self._upload_tracks(job_id, tracks, offer, files)
 
-            self._client.progress(job_id, "uploading", 85)
-            results = self._upload_tracks(job_id, tracks, offer, workdir)
-
-            self._client.complete(job_id, results)
+            self._client.complete(job_id, {
+                "tracks": results,
+                "model_name": model_name,
+                "model_version": None,
+                "device": "cpu",
+                "processing_duration": elapsed,
+                "metadata": {},
+                "warnings": [],
+            })
             log.info("job %s complete: %d tracks", job_id, len(results))
         except Exception as exc:
             retryable = _is_retryable(exc)
@@ -49,42 +59,71 @@ class JobRunner:
             except Exception:
                 log.exception("failed to report job error to backend")
         finally:
-            # TODO: cleanup workdir policy (keep for debugging vs delete)
-            pass
+            shutil.rmtree(workdir, ignore_errors=True)
 
-    # --- pipeline stages (implemented for real in Phase 1) ---
+    # --- pipeline stages ---
 
     def _download_source(self, offer: dict, workdir: Path) -> Path:
-        import httpx
         url = offer["source"]["download_url"]
-        dest = workdir / offer["source"].get("filename", "source.bin")
-        with httpx.stream("GET", url, timeout=300) as r, open(dest, "wb") as f:
+        filename = offer["source"].get("filename") or "source.bin"
+        dest = workdir / Path(filename).name
+        with httpx.stream("GET", url, timeout=600, follow_redirects=True) as r, \
+                open(dest, "wb") as f:
             r.raise_for_status()
             for chunk in r.iter_bytes(1 << 20):
                 f.write(chunk)
         return dest
 
-    def _decode(self, source: Path):
-        raise NotImplementedError("ffmpeg decode lands in Phase 1 (ai_engine.audio).")
-
-    def _separate(self, audio, offer: dict):
-        from ai_engine.registry import select
+    def _separate(self, offer: dict, source: Path, workdir: Path):
+        from ai_engine.pipeline import run_separation
         from ai_engine.types import SeparationConfig, SeparationMode
+
         mode = SeparationMode(offer.get("mode", "speech"))
-        cfg = offer.get("config", {})
+        cfg = offer.get("config", {}) or {}
         config = SeparationConfig(
             mode=mode,
             max_speakers=int(cfg.get("max_speakers", 2)),
             model=cfg.get("model", "auto"),
+            target_speaker=cfg.get("target_speaker"),
+            remove_speakers=list(cfg.get("remove_speakers", [])),
         )
-        adapter = select(config)  # raises ModelNotAvailableError if unprovisioned
-        return adapter.separate(audio, config)
 
-    def _upload_tracks(self, job_id: str, tracks, offer: dict, workdir: Path) -> list[dict]:
-        raise NotImplementedError("encode + signed PUT upload lands in Phase 1.")
+        last_stage = ["starting"]
+
+        def cb(pct: float, stage: str):
+            last_stage[0] = stage
+            # map 0..1 pipeline progress into 0.10..0.85 band
+            self._client.progress(offer["job_id"], stage, 0.10 + pct * 0.75)
+
+        outdir = workdir / "out"
+        result = run_separation(source, outdir, config, progress_cb=cb)
+        return result.tracks, result.files, result.model_name, result.elapsed_seconds
+
+    def _upload_tracks(self, job_id: str, tracks, offer: dict, files: list[Path]) -> list[dict]:
+        """PUT each produced WAV to its pre-signed URL; return track payloads."""
+        uploads = {u["track_index"]: u for u in offer.get("result_uploads", [])}
+        results = []
+        for i, (track, fpath) in enumerate(zip(tracks, files)):
+            up = uploads.get(i) or uploads.get(track.index)
+            if up is None:
+                raise RuntimeError(f"no signed upload URL for track {i}")
+            with open(fpath, "rb") as fh:
+                res = httpx.put(up["upload_url"], content=fh.read(),
+                                headers={"Content-Type": "audio/wav"}, timeout=600)
+            res.raise_for_status()
+            results.append({
+                "index": i,
+                "speaker_label": track.label,
+                "track_name": track.label,
+                "asset_path": up["storage_path"],
+                "duration": round(track.duration_ms / 1000.0, 3) if track.duration_ms else None,
+                "sample_rate": track.sample_rate,
+                "channels": int(track.waveform.shape[0]) if track.waveform.ndim > 1 else 1,
+            })
+        return results
 
 
 def _is_retryable(exc: Exception) -> bool:
     from ai_engine.types import ModelNotAvailableError
-    # Missing model weights are NOT retryable — requeueing won't help.
+    # Missing weights / unimplemented adapters are permanent, not transient.
     return not isinstance(exc, (ModelNotAvailableError, NotImplementedError))

@@ -20,11 +20,15 @@ def available_adapters(mode: SeparationMode) -> list[SeparationAdapter]:
     return [a for a in _registry if mode in a.supported_modes and a.is_available()]
 
 
+def all_adapters() -> list[SeparationAdapter]:
+    return list(_registry)
+
+
 def select(config: SeparationConfig) -> SeparationAdapter:
     candidates = available_adapters(config.mode)
     if config.model != "auto":
         candidates = [a for a in candidates if a.name == config.model]
-    # Prefer adapters supporting the requested speaker count.
+    # Prefer adapters that natively support the requested speaker count.
     candidates.sort(key=lambda a: (config.max_speakers <= a.max_speakers, a.name))
     if not candidates:
         raise ModelNotAvailableError(
@@ -41,7 +45,12 @@ def _auto_register() -> None:
     if _registry:
         return
     try:
-        from ai_engine.adapters import speech_separator, demucs_singing  # noqa: F401
+        from ai_engine.adapters import (  # noqa: F401
+            diarization,
+            embeddings,
+            singer_separator,
+            speech_separator,
+        )
     except Exception:
         pass
 

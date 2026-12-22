@@ -1,149 +1,144 @@
 """Worker-facing endpoints (shared/worker-protocol.md).
 
-Phase 1 transport = HTTP polling. The worker authenticates with a per-worker
-token (WORKER_TOKEN env) — NOT a Supabase user JWT, since the worker is not a
-user. In dev, WORKER_TOKEN may be empty (auth disabled, warn loudly).
+Transport: HTTP polling (Phase 1). Auth: X-Worker-Token header matching
+WORKER_TOKEN env — the worker is NOT a Supabase user and never receives user
+credentials or the service-role key; it only gets short-lived signed URLs.
 """
 from __future__ import annotations
 
-import os
+import logging
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.models.job import Job, JobStatus, Track
-from app.services import storage
+from app.models.audio_asset import AudioAsset
+from app.models.model_run import ModelRun
+from app.models.processing_job import JobStatus, ProcessingJob
+from app.models.speaker_track import SpeakerTrack
+from app.schemas.job import WorkerError, WorkerHello, WorkerProgress, WorkerResult
+from app.services import storage, usage
 
+log = logging.getLogger(__name__)
 router = APIRouter()
 settings = get_settings()
 
 
 def require_worker(x_worker_token: str | None = Header(default=None)) -> None:
-    expected = os.environ.get("WORKER_TOKEN", "")
+    expected = settings.worker_token
     if expected and x_worker_token != expected:
         raise HTTPException(status_code=401, detail="Invalid worker token.")
     if not expected:
-        # Dev-only: allow but make it visible.
-        import logging
-        logging.getLogger(__name__).warning("WORKER_TOKEN unset — worker auth disabled (dev only).")
-
-
-class HelloIn(BaseModel):
-    worker_id: str
-    version: str
-    platform: str
-    capabilities: dict
-
-
-class ProgressIn(BaseModel):
-    stage: str
-    percent: int
-    message: str | None = None
-
-
-class ResultTrack(BaseModel):
-    index: int
-    storage_path: str
-    label: str | None = None
-    duration_ms: int | None = None
-    sample_rate: int | None = None
-
-
-class ResultIn(BaseModel):
-    tracks: list[ResultTrack]
-    warnings: list[str] = []
-
-
-class ErrorIn(BaseModel):
-    code: str
-    message: str
-    retryable: bool = False
-
-
-def _lease(job: Job) -> None:
-    job.status = JobStatus.CLAIMED
-    job.lease_expires_at = datetime.now(UTC) + timedelta(
-        seconds=settings.worker_job_lease_seconds
-    )
+        log.warning("WORKER_TOKEN unset — worker endpoints unauthenticated (dev only)")
 
 
 @router.post("/worker/hello")
-def worker_hello(body: HelloIn, _: None = Depends(require_worker)) -> dict:
-    """
-    TODO(phase-1): persist worker registration (workers table or Redis).
-    For now, ack + echo capabilities so the worker can verify connectivity.
-    """
-    return {"ok": True, "worker_id": body.worker_id, "poll_interval_s": settings.worker_poll_interval_seconds}
+def worker_hello(body: WorkerHello, _: None = Depends(require_worker)) -> dict:
+    return {
+        "ok": True,
+        "worker_id": body.worker_id,
+        "poll_interval_s": settings.worker_poll_interval_seconds,
+    }
+
+
+def _lease(job: ProcessingJob) -> None:
+    job.status = JobStatus.RUNNING
+    job.attempts += 1
+    job.started_at = job.started_at or datetime.now(UTC)
+    job.lease_expires_at = datetime.now(UTC) + timedelta(seconds=settings.job_lease_seconds)
+    job.progress = max(job.progress, 0.05)
 
 
 @router.get("/worker/jobs/next")
-def next_job(worker_id: str, db: Session = Depends(get_db), _: None = Depends(require_worker)) -> dict:
-    """Poll for the next QUEUED job. Claims it atomically-ish via lease."""
-    job = db.scalar(
-        select(Job)
-        .where(Job.status == JobStatus.QUEUED)
-        .order_by(Job.created_at)
-        .limit(1)
-    )
-    if not job:
-        return {"job": None}
-    # Reclaim expired leases: if CLAIMED but lease expired, treat as QUEUED.
-    expired = db.scalars(
-        select(Job).where(
-            Job.status == JobStatus.CLAIMED,
-            Job.lease_expires_at < datetime.now(UTC),
+def next_job(
+    worker_id: str = Query(...),
+    db: Session = Depends(get_db),
+    _: None = Depends(require_worker),
+) -> dict:
+    now = datetime.now(UTC)
+
+    # Reclaim expired leases -> back to PENDING (retryable).
+    stale = db.scalars(
+        select(ProcessingJob).where(
+            ProcessingJob.status == JobStatus.RUNNING,
+            ProcessingJob.lease_expires_at.is_not(None),
+            ProcessingJob.lease_expires_at < now,
         )
     ).all()
-    for j in expired:
-        j.status = JobStatus.QUEUED
-        j.worker_id = None
-        j.lease_expires_at = None
+    for j in stale:
+        if j.attempts < j.max_attempts:
+            j.status = JobStatus.PENDING
+            j.worker_id = None
+            j.lease_expires_at = None
+            j.error_code = "LEASE_EXPIRED"
+        else:
+            j.status = JobStatus.FAILED
+            j.error_code = "LEASE_EXPIRED"
+            j.error_message = "Worker lease expired after max attempts."
+            j.completed_at = now
     db.flush()
+
+    job = db.scalar(
+        select(ProcessingJob)
+        .where(ProcessingJob.status == JobStatus.PENDING)
+        .order_by(ProcessingJob.created_at)
+        .limit(1)
+    )
+    if job is None:
+        db.commit()
+        return {"job": None}
 
     _lease(job)
     job.worker_id = worker_id
-    job.progress_stage = "downloading"
-    job.progress_percent = 0
     db.commit()
 
-    # Build the JOB_OFFER payload per shared/worker-protocol.md
-    max_index = int(job.config.get("max_speakers", 2))
+    asset = db.get(AudioAsset, job.source_asset_id)
+    upload_bucket = settings.storage_bucket_uploads
+    result_bucket = settings.storage_bucket_results
+
     result_uploads = [
         {
             "track_index": i,
-            "upload_url": storage.new_signed_put_url(
-                settings.storage_bucket_results, storage.track_object_path(job.user_id, job.id, i)
-            ),
             "storage_path": storage.track_object_path(job.user_id, job.id, i),
+            "upload_url": storage.signed_upload_url(
+                result_bucket, storage.track_object_path(job.user_id, job.id, i), expires_in=7200
+            ),
         }
-        for i in range(max_index)
+        for i in range(int(job.config.get("max_speakers", 2)))
     ]
     return {
         "job": {
             "job_id": job.id,
-            "mode": job.mode.value,
+            "mode": "singing" if job.processing_type.value == "singing_separation" else "speech",
+            "processing_type": job.processing_type.value,
             "config": job.config,
             "source": {
+                "asset_id": asset.id if asset else None,
+                "filename": asset.filename if asset else "source",
                 "download_url": storage.signed_download_url(
-                    settings.storage_bucket_uploads, job.source_path, expires_in=7200
-                ),
-                "filename": job.source_filename,
-                "size_bytes": job.source_size_bytes,
-                "duration_ms": job.duration_ms,
+                    upload_bucket, asset.storage_path, expires_in=7200
+                ) if asset else None,
+                "size_bytes": asset.file_size if asset else 0,
+                "duration": asset.duration if asset else None,
+                "sample_rate": asset.sample_rate if asset else None,
+                "channels": asset.channels if asset else None,
             },
             "result_uploads": result_uploads,
+            "result_bucket_hint": result_bucket,
         }
     }
 
 
-def _claimed_job(db: Session, job_id: str, worker_id: str) -> Job:
-    job = db.get(Job, job_id)
-    if not job or job.worker_id != worker_id or job.status != JobStatus.CLAIMED:
+def _claimed_job(db: Session, job_id: str, worker_id: str) -> ProcessingJob:
+    job = db.get(ProcessingJob, job_id)
+    if (
+        job is None
+        or job.worker_id != worker_id
+        or job.status not in (JobStatus.RUNNING, JobStatus.PENDING)
+    ):
         raise HTTPException(status_code=409, detail="Job not claimed by this worker.")
     return job
 
@@ -151,16 +146,13 @@ def _claimed_job(db: Session, job_id: str, worker_id: str) -> Job:
 @router.post("/worker/jobs/{job_id}/progress")
 def job_progress(
     job_id: str,
-    body: ProgressIn,
-    worker_id: str,
+    body: WorkerProgress,
+    worker_id: str = Query(...),
     db: Session = Depends(get_db),
     _: None = Depends(require_worker),
 ) -> dict:
     job = _claimed_job(db, job_id, worker_id)
-    job.progress_stage = body.stage
-    job.progress_percent = body.percent
-    if job.status == JobStatus.CLAIMED:
-        job.status = JobStatus.SEPARATING if body.stage == "separating" else JobStatus.UPLOADING
+    job.progress = body.percent
     db.commit()
     return {"ok": True}
 
@@ -168,35 +160,48 @@ def job_progress(
 @router.post("/worker/jobs/{job_id}/complete")
 def job_complete(
     job_id: str,
-    body: ResultIn,
-    worker_id: str,
+    body: WorkerResult,
+    worker_id: str = Query(...),
     db: Session = Depends(get_db),
     _: None = Depends(require_worker),
 ) -> dict:
     job = _claimed_job(db, job_id, worker_id)
-    # Idempotent: if already completed, ack without duplicating tracks.
     if job.status == JobStatus.COMPLETED:
-        return {"ok": True, "duplicate": True}
-    # Replace any stale tracks for this job.
+        return {"ok": True, "duplicate": True}   # idempotent
+    if not body.tracks:
+        raise HTTPException(status_code=422, detail="Result contains no tracks.")
+
     for t in list(job.tracks):
         db.delete(t)
     db.flush()
-    for tr in body.tracks:
-        db.add(
-            Track(
-                job_id=job.id,
-                index=tr.index,
-                label=tr.label or f"Speaker {tr.index + 1}",
-                storage_path=tr.storage_path,
-                duration_ms=tr.duration_ms,
-                sample_rate=tr.sample_rate,
-            )
-        )
+    for i, tr in enumerate(body.tracks):
+        db.add(SpeakerTrack(
+            job_id=job.id,
+            speaker_label=tr.speaker_label or f"Speaker {i + 1}",
+            track_name=tr.track_name,
+            asset_path=tr.asset_path,
+            duration=tr.duration,
+            sample_rate=tr.sample_rate,
+            channels=tr.channels,
+        ))
+    db.add(ModelRun(
+        job_id=job.id,
+        model_name=body.model_name,
+        model_version=body.model_version,
+        device=body.device,
+        processing_duration=body.processing_duration,
+        metadata_=body.metadata,
+    ))
+
+    now = datetime.now(UTC)
     job.status = JobStatus.COMPLETED
-    job.progress_stage = "done"
-    job.progress_percent = 100
-    job.completed_at = datetime.now(UTC)
+    job.progress = 1.0
+    job.completed_at = now
     job.lease_expires_at = None
+    job.error_code = None
+    job.error_message = None
+    if body.processing_duration:
+        usage.record_job_completed(db, job.user_id, body.processing_duration)
     db.commit()
     return {"ok": True}
 
@@ -204,23 +209,25 @@ def job_complete(
 @router.post("/worker/jobs/{job_id}/error")
 def job_error(
     job_id: str,
-    body: ErrorIn,
-    worker_id: str,
+    body: WorkerError,
+    worker_id: str = Query(...),
     db: Session = Depends(get_db),
     _: None = Depends(require_worker),
 ) -> dict:
     job = _claimed_job(db, job_id, worker_id)
     if job.status == JobStatus.COMPLETED:
         return {"ok": True, "duplicate": True}
-    if body.retryable:
-        job.status = JobStatus.QUEUED
+    now = datetime.now(UTC)
+    if body.retryable and job.attempts < job.max_attempts:
+        job.status = JobStatus.PENDING
         job.worker_id = None
         job.lease_expires_at = None
-        job.progress_percent = 0
+        job.progress = 0.0
     else:
         job.status = JobStatus.FAILED
-        job.error_code = body.code
-        job.error_message = body.message
-        job.completed_at = datetime.now(UTC)
+        job.error_code = body.code[:50]
+        job.error_message = body.message[:2000]
+        job.completed_at = now
+        job.lease_expires_at = None
     db.commit()
     return {"ok": True}

@@ -1,4 +1,12 @@
-"""Adapter interfaces. Implementations live in adapters/."""
+"""Adapter interfaces — full lifecycle per model.
+
+Every adapter MUST implement the whole lifecycle honestly:
+  load_model / unload_model / validate_input / estimate_resources /
+  separate / get_metadata / health_check
+
+is_available() == False means weights+deps are NOT provisioned; separate()
+must raise ModelNotAvailableError — never fabricate audio.
+"""
 from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
@@ -13,41 +21,36 @@ from ai_engine.types import (
 
 @runtime_checkable
 class SeparationAdapter(Protocol):
-    """Produces isolated audio tracks from a mixture.
-
-    This is REAL source separation — it outputs waveforms, unlike diarization
-    which only produces timestamps/labels.
-    """
     name: str
     supported_modes: set[SeparationMode]
     max_speakers: int
+    license: str
+    weights_size_mb: int
+    sample_rate: int
 
-    def is_available(self) -> bool:
-        """True iff model weights + dependencies are provisioned locally."""
-        ...
-
-    def required_ram_mb(self) -> int: ...
-
-    def separate(self, audio: AudioInput, config: SeparationConfig) -> list[AudioTrack]:
-        """Return len == effective speaker count tracks, sample-aligned to input."""
-        ...
+    # --- lifecycle ---
+    def is_available(self) -> bool: ...
+    def health_check(self) -> dict: ...
+    def estimate_resources(self, audio: AudioInput) -> dict: ...
+    def load_model(self) -> None: ...
+    def unload_model(self) -> None: ...
+    def validate_input(self, audio: AudioInput, config: SeparationConfig) -> None: ...
+    def get_metadata(self) -> dict: ...
+    def separate(self, audio: AudioInput, config: SeparationConfig) -> list[AudioTrack]: ...
 
 
 @runtime_checkable
 class SpeakerAdapter(Protocol):
-    """Diarization / speaker ID / target extraction.
-
-    NOTE: diarization NEVER substitutes for separation. Its outputs may be used
-    to label or select tracks produced by a SeparationAdapter.
-    """
+    """Diarization / embeddings — supporting info only, never a substitute
+    for source separation (docs/architecture.md ADR-002)."""
     name: str
+    license: str
 
     def is_available(self) -> bool: ...
+    def health_check(self) -> dict: ...
+    def load_model(self) -> None: ...
+    def unload_model(self) -> None: ...
+    def get_metadata(self) -> dict: ...
 
-    def diarize(self, audio: AudioInput) -> list[dict]:
-        """Return [{speaker, start_ms, end_ms}, ...] segments."""
-        ...
-
-    def embed(self, audio: AudioInput) -> list[list[float]]:
-        """Speaker embeddings per segment for clustering/identification."""
-        ...
+    def diarize(self, audio: AudioInput) -> list[dict]: ...
+    def embed(self, audio: AudioInput, segments: list[dict]) -> list[list[float]]: ...

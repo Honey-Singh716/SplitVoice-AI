@@ -1,0 +1,29 @@
+export default function TermsPage() {
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-14">
+      <h1 className="text-3xl font-bold">Terms of service</h1>
+      <div className="mt-6 space-y-4 text-sm leading-6 text-mist-300">
+        <p><strong className="text-mist-100">The service.</strong> VoiceSplit AI
+        provides audio source-separation tools. AI output is probabilistic —
+        separated tracks may contain artifacts, leakage, or errors. You are
+        responsible for reviewing outputs before use.</p>
+        <p><strong className="text-mist-100">Your content.</strong> You retain
+        all rights to audio you upload. You must have the right to process
+        any recording you submit — including consent from people whose voices
+        are captured where required by law.</p>
+        <p><strong className="text-mist-100">Acceptable use.</strong> No
+        unlawful content, no attempts to probe or abuse the API, no uploading
+        malware. Rate limits and quotas exist to keep the free tier viable.</p>
+        <p><strong className="text-mist-100">Availability.</strong> The service
+        is provided "as is" during its foundation stage. Processing depends on
+        worker availability and model provisioning; we do not guarantee
+        specific separation quality for every input.</p>
+        <p><strong className="text-mist-100">Liability.</strong> To the maximum
+        extent permitted by law, VoiceSplit AI is not liable for indirect or
+        consequential damages arising from use of the service.</p>
+        <p className="text-mist-500">Draft terms — will be finalized before
+        public launch.</p>
+      </div>
+    </div>
+  );
+}

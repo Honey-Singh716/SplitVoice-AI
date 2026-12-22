@@ -10,6 +10,11 @@ export class ApiError extends Error {
   }
 }
 
+interface ApiInit extends Omit<RequestInit, "body"> {
+  json?: unknown;
+  body?: BodyInit | null;
+}
+
 async function authHeaders(): Promise<Record<string, string>> {
   if (!supabase) return {};
   const { data } = await supabase.auth.getSession();
@@ -17,14 +22,16 @@ async function authHeaders(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
+  const { json, headers, ...rest } = init;
   const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
+    ...rest,
     headers: {
-      "Content-Type": "application/json",
+      ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
       ...(await authHeaders()),
-      ...(init.headers ?? {}),
+      ...(headers ?? {}),
     },
+    body: json !== undefined ? JSON.stringify(json) : init.body,
   });
   if (!res.ok) {
     let code = "HTTP_ERROR";

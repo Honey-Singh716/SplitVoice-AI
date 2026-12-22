@@ -1,63 +1,65 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "../lib/supabase";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { AudioLines } from "lucide-react";
+import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { ErrorState } from "../components/ui/Feedback";
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function signIn(e: React.FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (!supabase) {
-      setMessage("Supabase is not configured — set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.");
+      setError("Supabase is not configured — set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env.local.");
       return;
     }
     setBusy(true);
-    setMessage(null);
+    setError(null);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) setMessage(error.message);
-    else navigate("/");
-  }
-
-  async function signUp(e: React.FormEvent) {
-    e.preventDefault();
-    if (!supabase) {
-      setMessage("Supabase is not configured.");
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    const { error } = await supabase.auth.signUp({ email, password });
-    setBusy(false);
-    setMessage(error ? error.message : "Check your email to confirm your account.");
+    if (error) setError(error.message);
+    else navigate("/dashboard");
   }
 
   return (
-    <div className="mx-auto mt-20 max-w-sm space-y-4 rounded-xl border border-zinc-800 p-6">
-      <h1 className="text-xl font-bold">Sign in to VoiceSplit AI</h1>
-      <form onSubmit={signIn} className="space-y-3">
-        <input
-          type="email" required placeholder="Email" value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded border border-zinc-700 bg-zinc-900 px-3 py-2"
-        />
-        <input
-          type="password" required placeholder="Password" value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded border border-zinc-700 bg-zinc-900 px-3 py-2"
-        />
-        <button disabled={busy} className="w-full rounded bg-brand-600 py-2 font-medium hover:bg-brand-700 disabled:opacity-50">
-          Sign in
-        </button>
-      </form>
-      <button onClick={signUp} className="w-full text-sm text-brand-500 hover:underline">
-        Create account
-      </button>
-      {message && <p className="text-sm text-zinc-400">{message}</p>}
+    <div className="flex min-h-screen items-center justify-center bg-ink-950 px-4">
+      <div className="card w-full max-w-sm p-8">
+        <Link to="/" className="mb-6 flex items-center justify-center gap-2 font-semibold">
+          <AudioLines className="h-5 w-5 text-accent-400" aria-hidden />
+          VoiceSplit AI
+        </Link>
+        <h1 className="text-center text-xl font-bold">Welcome back</h1>
+        <p className="mt-1 text-center text-sm text-mist-400">Sign in to your account</p>
+
+        {!isSupabaseConfigured() && (
+          <div className="mt-4"><ErrorState message="Supabase env vars missing (see frontend/.env.example)." /></div>
+        )}
+
+        <form onSubmit={submit} className="mt-6 space-y-4">
+          <div>
+            <label htmlFor="email" className="label">Email</label>
+            <input id="email" type="email" required autoComplete="email"
+              className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="password" className="label">Password</label>
+            <input id="password" type="password" required autoComplete="current-password"
+              className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
+          <button type="submit" disabled={busy} className="btn-primary w-full">
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+        <p className="mt-5 text-center text-sm text-mist-400">
+          No account?{" "}
+          <Link to="/register" className="text-accent-400 hover:underline">Create one</Link>
+        </p>
+      </div>
     </div>
   );
 }
