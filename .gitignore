@@ -30,3 +30,7 @@ local-worker/worker_id.txt
 Thumbs.db
 .idea/
 .vscode/
+
+# Local dev databases
+*.db
+*.sqlite3
