@@ -36,7 +36,7 @@ const FEATURES = [
   {
     icon: Workflow,
     title: "A pipeline you can inspect",
-    body: "Jobs move through real stages — download, probe, separate, encode, upload — with live progress reported by the worker. Failures explain themselves; nothing is faked.",
+    body: "Jobs move through real stages — download, probe, separate, encode, upload — with live progress reported by the processing service. Failures explain themselves; nothing is faked.",
     visual: "steps",
     wide: false,
   },

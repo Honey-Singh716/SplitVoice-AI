@@ -19,7 +19,6 @@ import JobStatusPage from "./pages/JobStatusPage";
 import WorkspacePage from "./pages/WorkspacePage";
 import ExportPage from "./pages/ExportPage";
 import SettingsPage from "./pages/SettingsPage";
-import WorkerGuidePage from "./pages/WorkerGuidePage";
 
 export default function App() {
   return (
@@ -53,7 +52,6 @@ export default function App() {
               <Route path="/workspace/:jobId" element={<WorkspacePage />} />
               <Route path="/export" element={<ExportPage />} />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/worker" element={<WorkerGuidePage />} />
             </Route>
           </Route>
 

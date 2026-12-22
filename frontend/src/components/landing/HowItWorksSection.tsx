@@ -1,5 +1,3 @@
-import { useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
 import Reveal from "./Reveal";
 import Waveform from "./Waveform";
 
@@ -13,7 +11,7 @@ const STEPS = [
   {
     n: "02",
     title: "Analyze",
-    body: "A worker on your machine claims the job, downloads the source over a signed URL, and probes the audio — sample rate, channels, duration — before inference.",
+    body: "Your job enters the processing queue. A backend worker claims it, downloads the source over a signed URL, and probes the audio — sample rate, channels, duration — before inference.",
     icon: "M12 3l1.9 5.7L19.6 10l-5.7 1.9L12 17.6l-1.9-5.7L4.4 10l5.7-1.3L12 3z",
   },
   {
@@ -36,20 +34,7 @@ const STEPS = [
   },
 ];
 
-const PIPELINE_CMD = `python -m worker.main   # polls for jobs, separates, uploads tracks`;
-
 export default function HowItWorksSection() {
-  const [copied, setCopied] = useState(false);
-  const copyRef = useRef<HTMLButtonElement>(null);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(PIPELINE_CMD);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch { /* clipboard unavailable */ }
-  };
-
   return (
     <section id="how-it-works" className="scroll-mt-20 border-y border-ink-800 bg-ink-900/30">
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
@@ -60,9 +45,9 @@ export default function HowItWorksSection() {
               From messy mix to separate tracks.
             </h2>
             <p className="mt-4 text-mist-400">
-              Separation runs on a worker <em>you</em> control — your PC does the
-              heavy lifting, so there's no GPU rental and no per-minute cloud
-              bill. The backend is a control plane: jobs, files and metadata.
+              Everything happens server-side: you upload, our processing
+              pipeline does the rest. No installs, no configuration, no GPU —
+              just audio in, separated tracks out.
             </p>
           </div>
         </Reveal>
@@ -88,28 +73,24 @@ export default function HowItWorksSection() {
           </ol>
         </div>
 
-        {/* Worker strip */}
+        {/* Processing strip */}
         <Reveal delay={150}>
           <div className="card mt-14 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <Waveform seed={21} bars={40} color="#4ecb8a" height={28} className="mt-1 w-40 shrink-0" />
               <div>
-                <h3 className="font-semibold">Run the worker on your machine</h3>
+                <h3 className="font-semibold">Hosted processing, zero setup</h3>
                 <p className="mt-1 text-sm text-mist-400">
-                  One command polls the job queue and runs real inference locally.
-                  See the worker guide inside the app for setup.
+                  Jobs are picked up automatically by our inference workers.
+                  Concurrency is capped to protect memory; if the queue is
+                  busy your job waits its turn — progress is always real.
                 </p>
               </div>
             </div>
-            <button
-              ref={copyRef}
-              onClick={copy}
-              className="flex shrink-0 items-center gap-2 rounded-lg border border-ink-600 bg-ink-800 px-4 py-2 font-mono text-xs text-mist-200 transition-colors hover:border-accent-600"
-              aria-label="Copy worker command"
-            >
-              {copied ? <Check className="h-3.5 w-3.5 text-accent-400" /> : <Copy className="h-3.5 w-3.5" />}
-              {PIPELINE_CMD}
-            </button>
+            <div className="flex shrink-0 items-center gap-2 rounded-lg border border-ink-600 bg-ink-800 px-4 py-2 font-mono text-xs text-mist-300">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-accent-400" aria-hidden />
+              queue → worker → tracks
+            </div>
           </div>
         </Reveal>
       </div>

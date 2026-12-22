@@ -28,7 +28,7 @@ export default function CtaSection() {
             Start Separating Audio <ArrowRight className="h-4 w-4" />
           </Link>
           <p className="mt-4 text-2xs text-mist-500">
-            Free to start · processing runs on your own machine · no card required
+            Free to start · hosted processing · no card required
           </p>
         </Reveal>
       </div>

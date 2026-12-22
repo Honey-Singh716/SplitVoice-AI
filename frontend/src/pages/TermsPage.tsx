@@ -19,7 +19,7 @@ export default function TermsPage() {
         malware. Rate limits and quotas exist to keep the free tier viable.</p>
         <p><strong className="text-mist-100">Availability.</strong> The service
         is provided "as is" during its foundation stage. Processing depends on
-        worker availability and model provisioning; we do not guarantee
+        processing capacity and model availability; we do not guarantee
         specific separation quality for every input.</p>
         <p><strong className="text-mist-100">Liability.</strong> To the maximum
         extent permitted by law, VoiceSplit AI is not liable for indirect or

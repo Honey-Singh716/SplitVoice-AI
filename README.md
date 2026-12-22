@@ -1,9 +1,15 @@
 # VoiceSplit AI
 
 Separates overlapping human voices — speech **and** singing — into individual,
-synchronized audio tracks. Runs on a zero-budget stack: React frontend on
-Cloudflare Pages, FastAPI backend, Supabase (Postgres/Auth/Storage), and a
-local CPU worker that does the actual AI inference on your own machine.
+synchronized audio tracks. Customers use it entirely in the browser; the
+hosted backend queues jobs and dedicated inference workers do the AI
+processing server-side. Zero-budget-friendly stack: React frontend on
+Cloudflare Pages, FastAPI backend, Supabase (Postgres/Auth/Storage), and
+CPU inference workers.
+
+> **Note:** `local-worker/` is the inference worker codebase — the same code
+> runs locally for development and as a containerized service in production.
+> See [infrastructure/deploy.md](infrastructure/deploy.md) for hosted setup.
 
 > **Foundation stage.** The architecture, API contract, and scaffolding are in
 > place. AI inference is wired through real adapter interfaces but model
@@ -28,6 +34,7 @@ infrastructure/  Docker/compose + Cloudflare config (optional)
 - [docs/api-contract.md](docs/api-contract.md) — REST + worker protocol
 - [docs/roadmap.md](docs/roadmap.md) — phased plan
 - [shared/worker-protocol.md](shared/worker-protocol.md) — worker message schema
+- [infrastructure/deploy.md](infrastructure/deploy.md) — production deployment (API + workers + Supabase + Pages)
 
 ## Prerequisites (Windows 11)
 

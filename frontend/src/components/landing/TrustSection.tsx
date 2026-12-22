@@ -10,8 +10,8 @@ const POINTS = [
   },
   {
     icon: Server,
-    title: "Processing happens on your machine",
-    body: "The separation model runs inside a worker you install and control. Audio travels from private storage to your worker over your own connection — not through our servers.",
+    title: "Processing is isolated and temporary",
+    body: "Inference runs on dedicated backend workers, separate from the web request path. Audio is fetched via signed URL, processed in memory, and only separated tracks are persisted — raw uploads aren't retained for processing.",
   },
   {
     icon: UserX,
@@ -47,9 +47,9 @@ export default function TrustSection() {
             Your recordings stay yours.
           </h2>
           <p className="mt-4 text-mist-400">
-            The architecture is local-first by design: the backend is a control
-            plane, and inference runs on infrastructure you control. Here's
-            exactly how your audio is handled — no vague promises.
+            The backend is a control plane; inference runs on dedicated
+            workers that only see the audio for the duration of a job. Here's
+            exactly how your files are handled — no vague promises.
           </p>
         </div>
       </Reveal>

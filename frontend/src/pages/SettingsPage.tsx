@@ -57,8 +57,8 @@ export default function SettingsPage() {
             </dl>
           )}
           <p className="mt-3 text-2xs text-mist-500">
-            Processing compute runs on your own machine via the local worker —
-            there is no per-job cloud charge.
+            Processing runs on our hosted inference workers — no local
+            setup or GPU required.
           </p>
         </section>
 

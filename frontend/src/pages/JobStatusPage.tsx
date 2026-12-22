@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ban } from "lucide-react";
 import { cancelJob, createJob, getJob } from "../lib/endpoints";
+import { friendlyError } from "../lib/errors";
 import { PageHeader } from "../components/AppLayout";
 import { Badge, ErrorState, Spinner } from "../components/ui/Feedback";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
@@ -98,19 +99,19 @@ export default function JobStatusPage() {
         </div>
         {j.status === "running" && (
           <p className="mt-3 text-sm text-mist-400">
-            A local worker is processing this job. CPU separation of long files
-            takes a while — real progress is shown above.
+            Our processing service is working on this recording. Separation of
+            long files takes real compute time — progress above is live.
           </p>
         )}
         {j.status === "pending" && (
           <p className="mt-3 text-sm text-mist-400">
-            Waiting for a worker to pick up this job. Make sure your local
-            worker is running (see Worker guide).
+            Your recording is in the processing queue and will start
+            automatically — no action needed.
           </p>
         )}
         {j.error_message && (
           <div className="mt-4 rounded-lg border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-300" role="alert">
-            <strong>{j.error_code}:</strong> {j.error_message}
+            {friendlyError(j.error_code, j.error_message)}
           </div>
         )}
         {j.attempts > 1 && (
@@ -148,7 +149,7 @@ export default function JobStatusPage() {
       <ConfirmDialog
         open={confirmCancel}
         title="Cancel this job?"
-        body="The worker will stop at the next checkpoint. You can re-submit later."
+        body="Processing will stop at the next checkpoint. You can re-submit later."
         confirmLabel="Cancel job"
         danger
         busy={cancel.isPending}

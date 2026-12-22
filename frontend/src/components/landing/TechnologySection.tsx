@@ -80,7 +80,7 @@ export default function TechnologySection() {
             </ol>
             <div className="mt-6 flex items-center gap-2 border-t border-ink-700 pt-4 text-2xs text-mist-500">
               <ArrowDown className="h-3.5 w-3.5" aria-hidden />
-              Worker claims jobs over HTTP polling — no Redis, no Celery, no GPU required.
+              Processing workers claim jobs over HTTP polling — no Redis, no Celery, no GPU required.
             </div>
           </div>
         </Reveal>
@@ -161,7 +161,7 @@ export default function TechnologySection() {
                   "Mute, solo, volume and rename in the track editor",
                   "Client-side mix preview via Web Audio API",
                   "Server-rendered WAV/MP3 mixdown export",
-                  "Real job progress from worker heartbeats",
+                  "Real job progress from processing workers",
                   "Job cancellation and retry on failure",
                 ].map((c) => (
                   <li key={c} className="flex items-start gap-2">

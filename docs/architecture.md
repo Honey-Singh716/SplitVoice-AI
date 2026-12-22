@@ -123,3 +123,26 @@ mute/solo, and mix reconstruction (client-side sum before export).
 
 Docker/compose exists only as a deployment convenience. Normal development is
 plain PowerShell + venv + npm — no Docker required.
+
+## ADR-011: Hosted inference workers for the SaaS product
+
+**Context**: The product is a hosted SaaS — customers must never install
+Python, FFmpeg, models, or run commands. ADR-001's local-worker model remains
+valid for development and self-hosting, but production inference must run on
+server infrastructure.
+
+**Decision**: The same `local-worker` codebase is deployed as a containerized
+inference service (`local-worker/Dockerfile`, build context = repo root). It
+uses the identical HTTP polling protocol (`shared/worker-protocol.md`) against
+the production API — no protocol changes required. Deployment topology:
+
+- API: lightweight FastAPI container (any host).
+- Workers: N CPU replicas, one job at a time each (memory-bound); DB leases
+  handle claiming, expiry handles crash recovery, `attempts`/`max_attempts`
+  bound retries.
+- Free serverless tiers are unsuitable for inference (~2 GB RAM, minutes of
+  compute per job) — documented in `infrastructure/deploy.md`.
+
+**Consequences**: Customer UX is browser-only. Worker capacity becomes an ops
+concern (queue depth, replica count) rather than a user concern. Local-worker
+mode remains supported for development and privacy-focused self-hosters.

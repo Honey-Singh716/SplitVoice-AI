@@ -43,7 +43,7 @@ export default function RegisterPage() {
           VoiceSplit AI
         </Link>
         <h1 className="text-center text-xl font-bold">Create your account</h1>
-        <p className="mt-1 text-center text-sm text-mist-400">Free — processing runs on your machine</p>
+        <p className="mt-1 text-center text-sm text-mist-400">Free — cloud processing, no setup</p>
 
         {!isSupabaseConfigured() && (
           <div className="mt-4"><ErrorState message="Supabase env vars missing (see frontend/.env.example)." /></div>

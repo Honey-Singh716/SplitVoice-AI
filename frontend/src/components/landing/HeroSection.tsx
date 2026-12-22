@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Play, Pause } from "lucide-react";
 import { useEffect, useState } from "react";
 import Waveform from "./Waveform";
+import SignalCanvas from "./SignalCanvas";
 import { useAuth } from "../../lib/auth";
 
 const SPEAKERS = [
@@ -107,6 +108,9 @@ export default function HeroSection() {
   return (
     <section className="relative overflow-hidden">
       {/* subtle background grid */}
+      <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden>
+        <SignalCanvas />
+      </div>
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.15]"
         style={{
@@ -146,7 +150,7 @@ export default function HeroSection() {
           <dl className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-ink-800 pt-6">
             {[
               ["2+", "speaker tracks"],
-              ["Local", "CPU processing"],
+              ["Cloud", "CPU inference"],
               ["₹0", "cloud compute"],
             ].map(([v, l]) => (
               <div key={l}>

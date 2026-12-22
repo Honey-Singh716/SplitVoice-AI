@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   AudioLines, LayoutDashboard, FolderOpen, Upload, Download,
-  Settings, LogOut, HardDrive,
+  Settings, LogOut,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useToast } from "./ui/Toast";
@@ -49,19 +49,6 @@ export default function AppLayout() {
               {label}
             </NavLink>
           ))}
-          <NavLink
-            to="/worker-guide"
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-                isActive
-                  ? "bg-accent-500/10 text-accent-300"
-                  : "text-mist-400 hover:bg-ink-800 hover:text-mist-100"
-              }`
-            }
-          >
-            <HardDrive className="h-4 w-4" aria-hidden />
-            Worker guide
-          </NavLink>
         </nav>
         <div className="border-t border-ink-800 p-3">
           <div className="mb-2 truncate px-2 text-2xs text-mist-500" title={user?.email ?? ""}>

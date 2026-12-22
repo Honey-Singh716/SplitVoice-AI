@@ -7,13 +7,13 @@ const FREE = [
   "Speech separation — up to model speaker limit",
   "Track workspace: solo, mute, rename, preview",
   "Individual WAV + WAV/MP3 mixdown exports",
-  "Local worker processing — no GPU rental",
+  "Hosted CPU processing — no GPU needed",
   "Private storage with signed URLs",
 ];
 
 const NOTES = [
-  { icon: MonitorSmartphone, t: "Runs on your hardware", d: "CPU inference on a Windows PC with 8 GB RAM. No cloud GPU bills, ever." },
-  { icon: CloudOff, t: "No paid APIs", d: "Supabase free tier + Cloudflare Pages. The ₹0 stack is the architecture, not a trial." },
+  { icon: MonitorSmartphone, t: "CPU inference, not GPU", d: "Right-sized CPU workers keep costs low — no GPU cluster, no per-minute billing." },
+  { icon: CloudOff, t: "No paid APIs", d: "Supabase free tier + Cloudflare Pages. Infrastructure stays minimal by design." },
   { icon: HardDrive, t: "Storage quotas apply", d: "Per-user storage is capped (default ~5 GB) with configurable expiry on uploads." },
 ];
 
@@ -28,9 +28,10 @@ export default function PricingSection() {
               Free, because the compute is yours.
             </h2>
             <p className="mt-4 text-mist-400">
-              VoiceSplit doesn't resell GPU time. Processing happens on a worker
-              you run — the service layer is a job queue, auth and storage on
-              free tiers. There are no paid plans today and no feature gates.
+              VoiceSplit runs separation on CPU inference workers — no GPU
+              cluster, no per-minute billing. The service layer is a job queue,
+              auth and private storage. There are no paid plans today and no
+              feature gates.
             </p>
           </div>
         </Reveal>
@@ -40,7 +41,7 @@ export default function PricingSection() {
             <div className="card flex h-full flex-col border-accent-700/40 p-8">
               <div className="flex items-baseline gap-2">
                 <span className="text-4xl font-bold">₹0</span>
-                <span className="text-sm text-mist-500">/ forever — while self-hosted</span>
+                <span className="text-sm text-mist-500">/ during early access</span>
               </div>
               <p className="mt-2 text-sm text-mist-400">
                 The full product, running on free-tier infrastructure and your
@@ -76,9 +77,10 @@ export default function PricingSection() {
             ))}
             <Reveal delay={280}>
               <p className="px-2 text-2xs leading-5 text-mist-500">
-                Hosted GPU processing and managed workers may arrive later as
-                optional paid tiers — nothing is paywalled today, and we won't
-                invent pricing before it exists.
+                Processing capacity is finite — concurrent jobs are queued
+                and longer files take proportionally longer. Usage limits exist
+                to keep the free tier viable; paid tiers may arrive later and
+                nothing is paywalled today.
               </p>
             </Reveal>
           </div>

@@ -21,11 +21,11 @@ const FAQS = [
   },
   {
     q: "How long does processing take?",
-    a: "It depends on audio length and your CPU — separation is real compute, not instant. There's no fabricated ETA; the job page shows live progress reported by the worker as it actually runs.",
+    a: "It depends on audio length and server capacity — separation is real compute, not instant. There's no fabricated ETA; the job page shows live progress reported by the processing service as it actually runs.",
   },
   {
     q: "Are my files stored? Where?",
-    a: "Uploads live in private Supabase Storage buckets, reachable only via short-lived signed URLs. The separation model runs on a worker you control, so inference happens on your machine. You can delete assets, jobs and projects anytime.",
+    a: "Uploads live in private Supabase Storage buckets, reachable only via short-lived signed URLs. Inference runs on our backend workers — your audio is processed server-side and only the separated tracks are stored as results. You can delete assets, jobs and projects anytime.",
   },
   {
     q: "Can I download individual speaker tracks?",
@@ -33,7 +33,7 @@ const FAQS = [
   },
   {
     q: "Is there a file size limit?",
-    a: "Yes — enforced server-side and configurable. The default is 500 MB / ~1 hour of audio; your deployment's actual limits are exposed via the public config endpoint and shown in the upload UI.",
+    a: "Yes — enforced server-side and configurable. The default is 500 MB / ~1 hour of audio; actual limits are exposed via the public config endpoint and shown in the upload UI before you upload.",
   },
   {
     q: "Do I need a GPU?",

@@ -2,6 +2,7 @@ import Navbar from "../components/landing/Navbar";
 import Footer from "../components/landing/Footer";
 import HeroSection from "../components/landing/HeroSection";
 import DemoSection from "../components/landing/DemoSection";
+import ProblemSection from "../components/landing/ProblemSection";
 import FeaturesSection from "../components/landing/FeaturesSection";
 import HowItWorksSection from "../components/landing/HowItWorksSection";
 import UseCasesSection from "../components/landing/UseCasesSection";
@@ -19,6 +20,7 @@ export default function LandingPage() {
       <main>
         <HeroSection />
         <DemoSection />
+        <ProblemSection />
         <FeaturesSection />
         <HowItWorksSection />
         <UseCasesSection />

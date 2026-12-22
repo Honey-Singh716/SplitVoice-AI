@@ -11,15 +11,15 @@ export default function PrivacyPage() {
         choose to upload. Uploaded audio lives in private Supabase Storage
         buckets and is served only through short-lived signed URLs.</p>
         <p><strong className="text-mist-100">Where processing happens.</strong>{" "}
-        Separation runs on a worker you control (typically your own PC). Your
-        audio is transmitted to that worker over your own connection — we do
-        not run models on shared servers.</p>
+        Separation runs on dedicated backend workers. Your audio is fetched
+        from private storage over short-lived signed URLs, processed in
+        memory, and only the resulting tracks are written back — raw uploads
+        are not used for anything else.</p>
         <p><strong className="text-mist-100">Retention.</strong> Source uploads
         carry a configurable expiry; you can delete assets, jobs and projects
         at any time, which removes the associated storage objects.</p>
         <p><strong className="text-mist-100">What we don't do.</strong> We don't
-        sell data, run ads, or use your audio to train models. AI inference is
-        local-first by architecture.</p>
+        sell data, run ads, or use your audio to train models.</p>
         <p><strong className="text-mist-100">Third parties.</strong> Supabase
         (auth, database, storage) and Cloudflare (frontend hosting) process
         data under their own terms. Their regions and policies apply.</p>
