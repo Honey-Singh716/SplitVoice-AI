@@ -15,7 +15,7 @@ export default function CtaSection() {
       <div className="relative mx-auto max-w-4xl px-4 py-24 text-center sm:px-6 lg:py-32">
         <Reveal>
           <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            Make Every Voice <span className="text-accent-400">Clearer.</span>
+            Every Sound Has a <span className="text-accent-400">Story.</span>
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-lg text-mist-300">
             Bring clarity to recordings where voices overlap. Upload a file,

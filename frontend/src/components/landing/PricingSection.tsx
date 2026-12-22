@@ -1,20 +1,50 @@
 import { Link } from "react-router-dom";
-import { Check, MonitorSmartphone, CloudOff, HardDrive } from "lucide-react";
+import { Check, Clock } from "lucide-react";
 import Reveal from "./Reveal";
 
-const FREE = [
-  "Unlimited projects & jobs (rate-limited)",
-  "Speech separation — up to model speaker limit",
-  "Track workspace: solo, mute, rename, preview",
-  "Individual WAV + WAV/MP3 mixdown exports",
-  "Hosted CPU processing — no GPU needed",
-  "Private storage with signed URLs",
-];
-
-const NOTES = [
-  { icon: MonitorSmartphone, t: "CPU inference, not GPU", d: "Right-sized CPU workers keep costs low — no GPU cluster, no per-minute billing." },
-  { icon: CloudOff, t: "No paid APIs", d: "Supabase free tier + Cloudflare Pages. Infrastructure stays minimal by design." },
-  { icon: HardDrive, t: "Storage quotas apply", d: "Per-user storage is capped (default ~5 GB) with configurable expiry on uploads." },
+/** Proposed product tiers — clearly marked as planned, not live features.
+ *  Only Free reflects the current deployment. */
+const TIERS = [
+  {
+    name: "Free",
+    status: "Available now",
+    price: "₹0",
+    desc: "Full product during early access — processing capacity is shared and finite.",
+    features: [
+      "Speech separation (up to 2 speakers)",
+      "Music separation (4 stems)",
+      "Full track workspace & WAV/MP3 export",
+      "Private storage, no setup",
+    ],
+    cta: "Create free account",
+    highlight: true,
+  },
+  {
+    name: "Pro",
+    status: "Planned",
+    price: "TBD",
+    desc: "Higher processing limits and priority queue when capacity grows.",
+    features: [
+      "Longer recordings",
+      "Priority job queue",
+      "Larger storage quota",
+      "More export formats",
+    ],
+    cta: null,
+  },
+  {
+    name: "Studio",
+    status: "Planned",
+    price: "TBD",
+    desc: "Higher-volume workflows for teams and producers.",
+    features: [
+      "Batch processing",
+      "API access",
+      "Team workspaces",
+      "Extended retention options",
+    ],
+    cta: null,
+  },
 ];
 
 export default function PricingSection() {
@@ -25,66 +55,70 @@ export default function PricingSection() {
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-2xs font-semibold uppercase tracking-widest text-accent-400">Pricing</p>
             <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-              Free, because the compute is yours.
+              Simple pricing. No surprises.
             </h2>
             <p className="mt-4 text-mist-400">
-              VoiceSplit runs separation on CPU inference workers — no GPU
-              cluster, no per-minute billing. The service layer is a job queue,
-              auth and private storage. There are no paid plans today and no
-              feature gates.
+              VoiceSplit is free during early access. Pro and Studio tiers are
+              planned — shown here for transparency, not yet available.
             </p>
           </div>
         </Reveal>
 
-        <div className="mx-auto mt-12 grid max-w-4xl gap-6 lg:grid-cols-[1.2fr_1fr]">
-          <Reveal>
-            <div className="card flex h-full flex-col border-accent-700/40 p-8">
-              <div className="flex items-baseline gap-2">
-                <span className="text-4xl font-bold">₹0</span>
-                <span className="text-sm text-mist-500">/ during early access</span>
-              </div>
-              <p className="mt-2 text-sm text-mist-400">
-                The full product, running on free-tier infrastructure and your
-                own CPU.
-              </p>
-              <ul className="mt-6 flex-1 space-y-3">
-                {FREE.map((f) => (
-                  <li key={f} className="flex items-start gap-3 text-sm text-mist-200">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" aria-hidden />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/register" className="btn-primary mt-8 w-full py-3">
-                Create free account
-              </Link>
-            </div>
-          </Reveal>
-
-          <div className="flex flex-col gap-4">
-            {NOTES.map((n, i) => (
-              <Reveal key={n.t} delay={i * 90}>
-                <div className="card flex items-start gap-4 p-5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink-800">
-                    <n.icon className="h-4.5 w-4.5 text-accent-400" aria-hidden />
+        <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-3">
+          {TIERS.map((t, i) => (
+            <Reveal key={t.name} delay={i * 100}>
+              <div
+                className={`card flex h-full flex-col p-7 ${
+                  t.highlight ? "border-accent-700/50" : "opacity-90"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold">{t.name}</h3>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-2xs font-semibold ${
+                      t.highlight
+                        ? "bg-accent-500/15 text-accent-300"
+                        : "bg-ink-800 text-mist-400"
+                    }`}
+                  >
+                    {t.status}
                   </span>
-                  <div>
-                    <h3 className="text-sm font-semibold">{n.t}</h3>
-                    <p className="mt-1 text-xs leading-5 text-mist-400">{n.d}</p>
-                  </div>
                 </div>
-              </Reveal>
-            ))}
-            <Reveal delay={280}>
-              <p className="px-2 text-2xs leading-5 text-mist-500">
-                Processing capacity is finite — concurrent jobs are queued
-                and longer files take proportionally longer. Usage limits exist
-                to keep the free tier viable; paid tiers may arrive later and
-                nothing is paywalled today.
-              </p>
+                <div className="mt-4 flex items-baseline gap-2">
+                  <span className="text-3xl font-bold">{t.price}</span>
+                  {t.price === "₹0" && <span className="text-sm text-mist-500">/ during early access</span>}
+                </div>
+                <p className="mt-2 text-sm leading-6 text-mist-400">{t.desc}</p>
+                <ul className="mt-6 flex-1 space-y-3">
+                  {t.features.map((f) => (
+                    <li key={f} className="flex items-start gap-3 text-sm text-mist-200">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" aria-hidden />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                {t.cta ? (
+                  <Link to="/register" className="btn-primary mt-8 w-full py-3">
+                    {t.cta}
+                  </Link>
+                ) : (
+                  <p className="mt-8 flex items-center justify-center gap-1.5 text-xs text-mist-500">
+                    <Clock className="h-3.5 w-3.5" aria-hidden /> Not available yet
+                  </p>
+                )}
+              </div>
             </Reveal>
-          </div>
+          ))}
         </div>
+
+        <Reveal delay={200}>
+          <p className="mx-auto mt-8 max-w-2xl text-center text-2xs leading-5 text-mist-500">
+            Actual limits today: per-user storage quota (~5 GB), job rate limits,
+            and file size/duration caps enforced server-side. Processing is
+            shared across early-access users — long files take proportionally
+            longer.
+          </p>
+        </Reveal>
       </div>
     </section>
   );

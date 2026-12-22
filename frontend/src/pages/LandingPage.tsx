@@ -1,8 +1,10 @@
 import Navbar from "../components/landing/Navbar";
 import Footer from "../components/landing/Footer";
 import HeroSection from "../components/landing/HeroSection";
+import ExperienceSection from "../components/landing/ExperienceSection";
 import DemoSection from "../components/landing/DemoSection";
 import ProblemSection from "../components/landing/ProblemSection";
+import SpeechSection from "../components/landing/SpeechSection";
 import MusicSection from "../components/landing/MusicSection";
 import FeaturesSection from "../components/landing/FeaturesSection";
 import HowItWorksSection from "../components/landing/HowItWorksSection";
@@ -20,10 +22,12 @@ export default function LandingPage() {
       <Navbar />
       <main>
         <HeroSection />
+        <ExperienceSection />
+        <MusicSection />
+        <SpeechSection />
         <DemoSection />
         <ProblemSection />
         <FeaturesSection />
-        <MusicSection />
         <HowItWorksSection />
         <UseCasesSection />
         <TechnologySection />

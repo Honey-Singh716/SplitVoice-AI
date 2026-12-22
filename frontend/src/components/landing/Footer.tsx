@@ -18,24 +18,26 @@ export default function Footer() {
               VoiceSplit<span className="text-accent-400">AI</span>
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-6 text-mist-400">
-              AI-powered audio source separation. Extract overlapping voices
-              into individual, synchronized tracks — processed on infrastructure
-              you control.
+              Every Sound. Its Own Space. AI-powered audio source separation —
+              voices, vocals and musical stems, processed on hosted
+              infrastructure.
             </p>
           </div>
           <nav aria-label="Product">
             <h3 className="text-sm font-semibold text-mist-100">Product</h3>
             <ul className="mt-3 space-y-2 text-sm text-mist-400">
+              <li><a href={a("#speech")} className="hover:text-mist-100">Speech separation</a></li>
+              <li><a href={a("#music")} className="hover:text-mist-100">Music separation</a></li>
               <li><a href={a("#features")} className="hover:text-mist-100">Features</a></li>
               <li><a href={a("#how-it-works")} className="hover:text-mist-100">How it works</a></li>
               <li><a href={a("#use-cases")} className="hover:text-mist-100">Use cases</a></li>
-              <li><a href={a("#technology")} className="hover:text-mist-100">Technology</a></li>
-              <li><a href={a("#pricing")} className="hover:text-mist-100">Pricing</a></li>
             </ul>
           </nav>
           <nav aria-label="Company">
             <h3 className="text-sm font-semibold text-mist-100">Company</h3>
             <ul className="mt-3 space-y-2 text-sm text-mist-400">
+              <li><a href={a("#technology")} className="hover:text-mist-100">Technology</a></li>
+              <li><a href={a("#pricing")} className="hover:text-mist-100">Pricing</a></li>
               <li><Link to="/login" className="hover:text-mist-100">Sign in</Link></li>
               <li><Link to="/register" className="hover:text-mist-100">Create account</Link></li>
               <li><Link to="/privacy" className="hover:text-mist-100">Privacy policy</Link></li>

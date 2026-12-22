@@ -12,7 +12,15 @@ const FAQS = [
     a: "Yes — that's the core use case. The current speech model (SepFormer) separates up to 2 speakers at 8 kHz bandwidth. Requests for more speakers are clamped to what the model supports, and the limit is shown before processing.",
   },
   {
-    q: "Can it separate individual singers?",
+    q: "Can I separate vocals, drums and bass from a song?",
+    a: "Yes — music mode uses Demucs to produce four stems: Vocals, Drums, Bass and Other instruments, each downloadable and previewable in the workspace.",
+  },
+  {
+    q: "Can it separate guitar and piano independently?",
+    a: "Not with the current model. Guitar and piano share the 'Other instruments' stem. Dedicated per-instrument models exist but aren't integrated yet — we won't display stems we can't actually produce.",
+  },
+  {
+    q: "Can I separate individual singers?",
     a: "Not reliably — and we won't pretend otherwise. Available music models separate vocals from instruments, not singer-from-singer. Per-singer research models exist but their weights aren't public. Singing mode is labeled experimental.",
   },
   {

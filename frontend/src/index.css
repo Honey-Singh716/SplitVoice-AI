@@ -93,3 +93,13 @@ html {
   from { left: 0%; }
   to { left: 100%; }
 }
+
+/* Auth form crossfade on route change */
+.auth-fade { animation: authFade 220ms ease-out; }
+@keyframes authFade {
+  from { opacity: 0.4; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-fade { animation: none; }
+}
