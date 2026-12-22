@@ -70,9 +70,9 @@ def track_object_path(user_id: str, job_id: str, index: int) -> str:
 
 
 def signed_upload_url(bucket: str, path: str, expires_in: int = 3600) -> str:
-    res = get_storage_client().storage.from_(bucket).create_signed_upload_url(
-        path, expires_in=expires_in
-    )
+    # storage3 v2: create_signed_upload_url does not accept expires_in;
+    # signed upload URLs use the provider's fixed TTL.
+    res = get_storage_client().storage.from_(bucket).create_signed_upload_url(path)
     data = res if isinstance(res, dict) else {}
     url = data.get("signed_url") or data.get("signedURL") or data.get("url") or ""
     if not url:

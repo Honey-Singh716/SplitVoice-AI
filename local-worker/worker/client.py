@@ -37,7 +37,10 @@ class BackendClient:
         payload = res.json()
         return payload.get("job")
 
-    def progress(self, job_id: str, stage: str, percent: int, message: str | None = None) -> None:
+    def progress(self, job_id: str, stage: str, percent: float, message: str | None = None) -> None:
+        # Pipeline callbacks report 0-100; backend schema expects 0..1.
+        if percent > 1:
+            percent = percent / 100
         self._post(f"/api/v1/worker/jobs/{job_id}/progress", {
             "stage": stage, "percent": percent, "message": message,
         }, params={"worker_id": self._cfg.worker_id})
