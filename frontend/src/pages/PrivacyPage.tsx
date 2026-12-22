@@ -1,6 +1,9 @@
+import { Link } from "react-router-dom";
+
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-14 prose prose-invert">
+    <div className="mx-auto max-w-3xl px-4 py-14">
+      <Link to="/" className="mb-6 inline-block text-sm text-mist-500 hover:text-mist-200">← Back to home</Link>
       <h1 className="text-3xl font-bold">Privacy policy</h1>
       <div className="mt-6 space-y-4 text-sm leading-6 text-mist-300">
         <p><strong className="text-mist-100">What we store.</strong> Your account
@@ -26,3 +29,4 @@ export default function PrivacyPage() {
     </div>
   );
 }
+

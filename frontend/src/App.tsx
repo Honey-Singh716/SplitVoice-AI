@@ -6,9 +6,6 @@ import AppLayout from "./components/AppLayout";
 import { ToastProvider } from "./components/ui/Toast";
 
 import LandingPage from "./pages/LandingPage";
-import FeaturesPage from "./pages/FeaturesPage";
-import HowItWorksPage from "./pages/HowItWorksPage";
-import PricingPage from "./pages/PricingPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
 import LoginPage from "./pages/LoginPage";
@@ -29,17 +26,21 @@ export default function App() {
     <AuthProvider>
       <ToastProvider>
         <Routes>
-          {/* Public */}
+          {/* Marketing homepage — owns its Navbar/Footer */}
+          <Route path="/" element={<LandingPage />} />
+
+          {/* Public — standalone pages with minimal chrome */}
           <Route element={<PublicLayout />}>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/features" element={<FeaturesPage />} />
-            <Route path="/how-it-works" element={<HowItWorksPage />} />
-            <Route path="/pricing" element={<PricingPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/signup" element={<RegisterPage />} />
           </Route>
+
+          {/* App route aliases */}
+          <Route path="/app" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/history" element={<Navigate to="/export" replace />} />
 
           {/* Authenticated */}
           <Route element={<ProtectedRoute />}>
