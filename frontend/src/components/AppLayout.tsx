@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   AudioLines, LayoutDashboard, FolderOpen, Upload, Download,
-  Settings, LogOut, Menu, Bell, Plus,
+  CreditCard, Settings, HelpCircle, LogOut, Menu, Bell, Plus,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useToast } from "./ui/Toast";
@@ -14,7 +14,12 @@ const NAV = [
   { to: "/projects", label: "Projects", icon: FolderOpen },
   { to: "/upload", label: "Upload audio", icon: Upload },
   { to: "/export", label: "Export center", icon: Download },
+];
+
+const ACCOUNT_NAV = [
+  { to: "/billing", label: "Plan & billing", icon: CreditCard },
   { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/help", label: "Help & support", icon: HelpCircle },
 ];
 
 const PAGE_NAMES: Record<string, string> = {
@@ -22,7 +27,9 @@ const PAGE_NAMES: Record<string, string> = {
   "/projects": "Projects",
   "/upload": "Upload audio",
   "/export": "Export center",
+  "/billing": "Plan & billing",
   "/settings": "Settings",
+  "/help": "Help & support",
 };
 
 /** App shell — ported from VoiceSplit-Workspace.html reference:
@@ -59,6 +66,25 @@ export default function AppLayout() {
         {NAV.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to} to={to} end={to === "/dashboard"}
+            onClick={() => setMenuOpen(false)}
+            className={({ isActive }) =>
+              `flex items-center gap-3.5 rounded-lg px-3.5 py-2.5 text-sm transition ${
+                isActive
+                  ? "bg-accent-500/10 text-accent-300"
+                  : "text-mist-400 hover:text-mist-100"
+              }`
+            }
+          >
+            <Icon className="h-[18px] w-[18px]" aria-hidden />
+            {label}
+          </NavLink>
+        ))}
+        <small className="px-3.5 pt-5 pb-1.5 text-[11px] font-medium tracking-[1.6px] text-mist-500">
+          ACCOUNT
+        </small>
+        {ACCOUNT_NAV.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to} to={to}
             onClick={() => setMenuOpen(false)}
             className={({ isActive }) =>
               `flex items-center gap-3.5 rounded-lg px-3.5 py-2.5 text-sm transition ${
@@ -145,7 +171,9 @@ export default function AppLayout() {
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-          <Outlet />
+          <div key={location.pathname} className="ws-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

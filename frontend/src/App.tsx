@@ -20,6 +20,8 @@ import UploadPage from "./pages/UploadPage";
 import JobStatusPage from "./pages/JobStatusPage";
 import WorkspacePage from "./pages/WorkspacePage";
 import ExportPage from "./pages/ExportPage";
+import BillingPage from "./pages/BillingPage";
+import HelpPage from "./pages/HelpPage";
 import SettingsPage from "./pages/SettingsPage";
 
 export default function App() {
@@ -56,6 +58,8 @@ export default function App() {
               <Route path="/jobs/:jobId" element={<JobStatusPage />} />
               <Route path="/workspace/:jobId" element={<WorkspacePage />} />
               <Route path="/export" element={<ExportPage />} />
+              <Route path="/billing" element={<BillingPage />} />
+              <Route path="/help" element={<HelpPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Route>

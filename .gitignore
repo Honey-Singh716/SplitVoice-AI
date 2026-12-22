@@ -33,4 +33,12 @@ Thumbs.db
 
 # Local dev databases
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
+
+# Local storage & logs
+*.log
+backend/storage/
+local_storage/
+.devin/

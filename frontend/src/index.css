@@ -116,3 +116,61 @@ html {
 @keyframes vs-bounce { 0% { transform: scaleY(.52); } 50% { transform: scaleY(1.08); } 100% { transform: scaleY(.72); } }
 @keyframes vs-trace { 0% { stroke-dashoffset: 12; } 30%, 100% { stroke-dashoffset: -102; } }
 @keyframes vs-pulse { 0%, 45%, 100% { filter: drop-shadow(0 0 8px #16e69777); } 26% { filter: drop-shadow(0 0 22px #44ffbb); } }
+
+/* ---- Reference workspace animations (VoiceSplit-Workspace.html port) ---- */
+@keyframes ws-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ws-travel {
+  to { stroke-dashoffset: -540; }
+}
+@keyframes ws-beat {
+  to { transform: scaleY(0.34); }
+}
+.ws-enter {
+  animation: ws-enter 0.32s ease-out;
+}
+.ws-pulse {
+  animation: ws-travel 5s linear infinite;
+}
+.ws-beat {
+  animation: ws-beat 1s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ws-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: block;
+  text-align: left;
+  min-height: 197px;
+  border: 1px solid #235044;
+  border-radius: 17px;
+  background: radial-gradient(ellipse at right, #13473d, #0e221f 70%);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.ws-card-music {
+  background: radial-gradient(ellipse at right, #332e5c, #181a2d 70%);
+  border-color: #353150;
+}
+.ws-card:hover {
+  transform: translateY(-3px);
+  border-color: #80dec7;
+}
+.ws-card-art {
+  position: absolute;
+  right: -6%;
+  width: 60%;
+  top: 5%;
+  height: 90%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 50%);
+  mask-image: linear-gradient(90deg, transparent, #000 50%);
+  z-index: -1;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-enter, .ws-pulse, .ws-beat { animation: none !important; }
+  .ws-card { transition: none !important; }
+}

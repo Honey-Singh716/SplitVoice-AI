@@ -11,6 +11,55 @@ const STATUS_TONE: Record<JobStatus, "green" | "blue" | "red" | "amber" | "neutr
   failed: "red", cancelled: "neutral",
 };
 
+function ModeArt({ music }: { music?: boolean }) {
+  if (music) {
+    return (
+      <svg className="ws-card-art" viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden>
+        {Array.from({ length: 65 }, (_, i) => {
+          const h = (14 + 62 * Math.abs(Math.sin(i * 0.18))) * (0.3 + 0.7 * Math.abs(Math.sin(i * 43)));
+          const fill = i < 24 ? "#9796ff" : i < 43 ? "#b29bff" : "#67bcff";
+          return (
+            <rect
+              key={i}
+              className="ws-beat"
+              style={{ animationDelay: `-${(i * 0.14).toFixed(2)}s` }}
+              x={i * 5}
+              y={100 - h}
+              rx={2}
+              width={3.2}
+              height={2 * h}
+              fill={fill}
+            />
+          );
+        })}
+      </svg>
+    );
+  }
+  return (
+    <svg className="ws-card-art" viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden>
+      {[0, 1].map((k) => {
+        const y = k ? 1 : -1;
+        const stroke = k ? "#ffc978" : "#60ffbf";
+        return Array.from({ length: 28 }, (_, i) => {
+          const d = `M0 ${80 + i} C80 ${190 - i * 5} 92 ${55 + i * 2} 145 100 S230 ${100 + y * (115 - i * 2.5)} 335 ${100 + y * (34 + i)}`;
+          return (
+            <path
+              key={`${k}-${i}`}
+              d={d}
+              stroke={stroke}
+              fill="none"
+              opacity={i === 2 ? 1 : 0.29}
+              className={i === 2 ? "ws-pulse" : undefined}
+              strokeDasharray={i === 2 ? "40 500" : undefined}
+              strokeWidth={i === 2 ? 2 : 1}
+            />
+          );
+        });
+      })}
+    </svg>
+  );
+}
+
 /** Dashboard — ported from VoiceSplit-Workspace.html reference:
  *  welcome header, two mode cards, stats row, recent projects table. */
 export default function DashboardPage() {
@@ -38,20 +87,24 @@ export default function DashboardPage() {
       </div>
 
       {/* mode cards */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         {MODES.map((m) => (
-          <Link key={m.type} to={`/upload?type=${m.type}`}
-            className="card group relative overflow-hidden p-6 transition hover:-translate-y-0.5 hover:border-accent-500/40">
+          <Link
+            key={m.type}
+            to={`/upload?type=${m.type}`}
+            className={`ws-card group p-6 sm:p-[26px] ${m.music ? "ws-card-music" : ""}`}
+          >
+            <ModeArt music={m.music} />
             <div className="flex items-start justify-between">
-              <span className={`grid h-11 w-11 place-items-center rounded-xl ${
-                m.music ? "bg-violet-500/15 text-violet-300" : "bg-accent-500/15 text-accent-300"
+              <span className={`grid h-10 w-10 place-items-center rounded-xl ${
+                m.music ? "bg-[#282545] text-[#b7acff]" : "bg-[#1c4439] text-[#71efbc]"
               }`}>
                 <m.icon className="h-5 w-5" aria-hidden />
               </span>
-              <ArrowRight className="h-5 w-5 text-mist-500 transition group-hover:translate-x-1 group-hover:text-accent-300" aria-hidden />
+              <ArrowRight className="h-5 w-5 text-mist-300/70 transition group-hover:translate-x-1 group-hover:text-[#71efbc]" aria-hidden />
             </div>
-            <h2 className="mt-4 text-lg font-bold">{m.title}</h2>
-            <p className="mt-1 text-sm text-mist-400">{m.desc}</p>
+            <h2 className="mt-6 text-[22px] font-bold tracking-tight">{m.title}</h2>
+            <p className="mt-1 text-sm text-[#c4d0d0]">{m.desc}</p>
           </Link>
         ))}
       </div>

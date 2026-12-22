@@ -20,6 +20,12 @@ class Settings(BaseSettings):
 
     # --- Server ---
     backend_env: str = "development"
+    payment_provider: str = "mock"          # mock | paytm
+    paytm_mid: str = ""
+    paytm_merchant_key: str = ""
+    paytm_website: str = ""
+    paytm_industry: str = ""
+    paytm_callback_url: str = ""
     backend_host: str = "127.0.0.1"
     backend_port: int = 8000
     cors_origins: str = "http://localhost:5173"

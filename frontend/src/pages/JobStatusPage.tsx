@@ -7,7 +7,7 @@ import { PageHeader } from "../components/AppLayout";
 import { Badge, ErrorState, Spinner } from "../components/ui/Feedback";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { JobStatus } from "../lib/types";
 
 const STATUS_TONE: Record<JobStatus, "green" | "blue" | "red" | "amber" | "neutral"> = {
@@ -15,20 +15,30 @@ const STATUS_TONE: Record<JobStatus, "green" | "blue" | "red" | "amber" | "neutr
   failed: "red", cancelled: "neutral",
 };
 
-const STAGE_LABELS: Record<string, string> = {
-  downloading: "Downloading source audio",
-  probing: "Probing audio metadata",
-  separating: "Running separation model",
-  encoding: "Encoding tracks",
-  uploading: "Uploading results",
-  done: "Complete",
-};
+const STEPS = [
+  { key: "queued", label: "Queued" },
+  { key: "downloading", label: "Downloading" },
+  { key: "separating", label: "Separating stems" },
+  { key: "uploading", label: "Uploading results" },
+  { key: "done", label: "Ready" },
+];
+
+function currentStepIndex(status: JobStatus, progress: number): number {
+  if (status === "completed") return 4;
+  if (status === "pending") return 0;
+  if (progress < 0.1) return 1;
+  if (progress < 0.85) return 2;
+  return 3;
+}
+
+const EQ_BARS = [18, 32, 22, 40, 28, 46, 30, 20, 38, 26, 44, 24, 34, 20, 30, 18];
 
 export default function JobStatusPage() {
   const { jobId } = useParams<{ jobId: string }>();
   const qc = useQueryClient();
   const toast = useToast();
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [now, setNow] = useState(Date.now());
 
   const job = useQuery({
     queryKey: ["job", jobId],
@@ -38,6 +48,14 @@ export default function JobStatusPage() {
       q.state.data && !["completed", "failed", "cancelled"].includes(q.state.data.status)
         ? 2500 : false,
   });
+
+  const active = job.data ? ["pending", "running"].includes(job.data.status) : false;
+
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [active]);
 
   const retryIdem = useRef<string | null>(null);
   const retry = useMutation({
@@ -75,6 +93,20 @@ export default function JobStatusPage() {
   const j = job.data;
   const pct = Math.round(j.progress * 100);
   const cancellable = j.status === "pending" || j.status === "running";
+  const stepIdx = currentStepIndex(j.status, j.progress);
+  const elapsedSec = Math.max(0, Math.floor((now - new Date(j.created_at).getTime()) / 1000));
+  const elapsedText = `${Math.floor(elapsedSec / 60)}m ${String(elapsedSec % 60).padStart(2, "0")}s`;
+
+  const stageLabel =
+    j.status === "completed"
+      ? "Separation complete"
+      : j.status === "failed"
+        ? "Separation failed"
+        : j.status === "cancelled"
+          ? "Job cancelled"
+          : j.status === "pending"
+            ? "Waiting for a worker to pick up your job…"
+            : STEPS[stepIdx]?.label ?? "Running separation model";
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -88,29 +120,89 @@ export default function JobStatusPage() {
       />
 
       <div className="card p-6">
+        {/* Animated equalizer bars while pending/running */}
+        {active && (
+          <div className="mb-5 flex items-end justify-center gap-1.5 h-12" aria-hidden>
+            {EQ_BARS.map((h, i) => (
+              <span
+                key={i}
+                className="w-1.5 rounded-full bg-gradient-to-t from-accent-500/40 to-[#71efbc]"
+                style={{
+                  height: `${h}px`,
+                  animation: `ws-beat ${0.7 + (i % 5) * 0.14}s ease-in-out ${i * 0.06}s infinite alternate`,
+                }}
+              />
+            ))}
+          </div>
+        )}
+
         <div className="flex items-center justify-between text-sm">
-          <span className="text-mist-300">
-            {j.status === "completed" ? "Finished" : STAGE_LABELS["separating"]}
+          <span className="flex items-center gap-2 text-mist-200 font-medium">
+            {active && (
+              <span className="h-2 w-2 rounded-full bg-[#71efbc] animate-pulse" aria-hidden />
+            )}
+            {stageLabel}
           </span>
-          <span className="font-mono text-mist-400">{pct}%</span>
+          <span className="font-mono text-mist-400">
+            {active ? `${elapsedText} · ` : ""}{pct}%
+          </span>
         </div>
+
+        {/* Progress bar (indeterminate pulse at 0% while active) */}
         <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-ink-700"
+          className="mt-3 h-2.5 overflow-hidden rounded-full bg-ink-700"
           role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
           aria-label="Job progress"
         >
-          <div className="h-full bg-accent-500 transition-all duration-500" style={{ width: `${pct}%` }} />
+          {active && pct === 0 ? (
+            <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-transparent via-accent-400 to-transparent animate-pulse" />
+          ) : (
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${
+                j.status === "failed" ? "bg-red-500" : "bg-gradient-to-r from-accent-500 to-[#71efbc]"
+              }`}
+              style={{ width: `${Math.max(pct, active ? 6 : 0)}%` }}
+            />
+          )}
         </div>
+
+        {/* Stepper */}
+        <div className="mt-5 grid grid-cols-5 gap-2">
+          {STEPS.map((s, i) => {
+            const done = j.status === "completed" || i < stepIdx;
+            const current = active && i === stepIdx;
+            return (
+              <div key={s.key} className="text-center">
+                <div
+                  className={`mx-auto mb-1.5 h-1.5 w-full rounded-full transition-all ${
+                    done
+                      ? "bg-accent-400"
+                      : current
+                        ? "bg-accent-400/60 animate-pulse"
+                        : "bg-ink-800"
+                  }`}
+                />
+                <span className={`text-[11px] ${done || current ? "text-mist-200 font-medium" : "text-mist-500"}`}>
+                  {s.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
         {j.status === "running" && (
-          <p className="mt-3 text-sm text-mist-400">
-            Our processing service is working on this recording. Separation of
-            long files takes real compute time — progress above is live.
+          <p className="mt-4 text-sm text-mist-400">
+            Our worker is processing your audio. Progress updates automatically every few seconds.
           </p>
         )}
         {j.status === "pending" && (
-          <p className="mt-3 text-sm text-mist-400">
-            Your recording is in the processing queue and will start
-            automatically — no action needed.
+          <p className="mt-4 text-sm text-mist-400">
+            Your recording is in the processing queue and will start automatically once a worker picks it up.
+            {elapsedSec > 15 && (
+              <span className="mt-1 block text-xs text-amber-300/90">
+                No worker has claimed this job yet. Make sure your worker is running (locally or on a free Colab/Kaggle GPU server).
+              </span>
+            )}
           </p>
         )}
         {j.error_message && (

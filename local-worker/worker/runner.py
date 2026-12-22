@@ -9,6 +9,7 @@ missing weights -> ModelNotAvailableError -> non-retryable job failure.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
 import shutil
 from pathlib import Path
@@ -26,6 +27,11 @@ class JobRunner:
     def __init__(self, cfg: WorkerConfig, client: BackendClient) -> None:
         self._cfg = cfg
         self._client = client
+        self._http = httpx.Client(
+            timeout=600,
+            follow_redirects=True,
+            limits=httpx.Limits(max_connections=16, max_keepalive_connections=8),
+        )
 
     def run(self, offer: dict[str, Any]) -> None:
         job_id = offer["job_id"]
@@ -67,8 +73,7 @@ class JobRunner:
         url = offer["source"]["download_url"]
         filename = offer["source"].get("filename") or "source.bin"
         dest = workdir / Path(filename).name
-        with httpx.stream("GET", url, timeout=600, follow_redirects=True) as r, \
-                open(dest, "wb") as f:
+        with self._http.stream("GET", url) as r, open(dest, "wb") as f:
             r.raise_for_status()
             for chunk in r.iter_bytes(1 << 20):
                 f.write(chunk)
@@ -100,18 +105,21 @@ class JobRunner:
         return result.tracks, result.files, result.model_name, result.elapsed_seconds
 
     def _upload_tracks(self, job_id: str, tracks, offer: dict, files: list[Path]) -> list[dict]:
-        """PUT each produced WAV to its pre-signed URL; return track payloads."""
+        """PUT all produced WAVs in parallel to their pre-signed URLs."""
         uploads = {u["track_index"]: u for u in offer.get("result_uploads", [])}
-        results = []
-        for i, (track, fpath) in enumerate(zip(tracks, files)):
+
+        def _upload_one(i: int, track, fpath: Path) -> dict:
             up = uploads.get(i) or uploads.get(track.index)
             if up is None:
                 raise RuntimeError(f"no signed upload URL for track {i}")
             with open(fpath, "rb") as fh:
-                res = httpx.put(up["upload_url"], content=fh.read(),
-                                headers={"Content-Type": "audio/wav"}, timeout=600)
+                res = self._http.put(
+                    up["upload_url"],
+                    content=fh,
+                    headers={"Content-Type": "audio/wav"},
+                )
             res.raise_for_status()
-            results.append({
+            return {
                 "index": i,
                 "speaker_label": track.label,
                 "track_name": track.label,
@@ -119,8 +127,22 @@ class JobRunner:
                 "duration": round(track.duration_ms / 1000.0, 3) if track.duration_ms else None,
                 "sample_rate": track.sample_rate,
                 "channels": int(track.waveform.shape[0]) if track.waveform.ndim > 1 else 1,
-            })
-        return results
+            }
+
+        items = list(enumerate(zip(tracks, files)))
+        if not items:
+            return []
+        max_workers = min(4, len(items))
+        results: list[dict | None] = [None] * len(items)
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futs = {
+                pool.submit(_upload_one, i, track, fpath): i
+                for i, (track, fpath) in items
+            }
+            for fut in as_completed(futs):
+                idx = futs[fut]
+                results[idx] = fut.result()
+        return [r for r in results if r is not None]
 
 
 def _is_retryable(exc: Exception) -> bool:

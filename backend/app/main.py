@@ -6,9 +6,15 @@ from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.db.session import Base, engine
+import app.models  # noqa: F401  # register all ORM tables
 
 settings = get_settings()
 configure_logging()
+
+# Ensure tables exist in local dev (SQLite) without requiring manual migrations.
+if not settings.is_production:
+    Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="VoiceSplit AI API",

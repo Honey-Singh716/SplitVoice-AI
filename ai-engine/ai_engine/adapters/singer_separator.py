@@ -35,6 +35,7 @@ DEMUCS_MODELS_DIR = Path(__file__).resolve().parents[2] / "models" / "demucs"
 MULTI_SINGER_DIR = Path(__file__).resolve().parents[2] / "models" / "multi-singer"
 
 _model = None
+_model_device = "cpu"
 
 
 def _demucs_available() -> bool:
@@ -86,7 +87,7 @@ class StemSeparationAdapter:
         }
 
     def load_model(self) -> None:
-        global _model
+        global _model, _model_device
         if _model is not None:
             return
         if not self.is_available():
@@ -94,14 +95,26 @@ class StemSeparationAdapter:
                 "demucs not provisioned: `pip install demucs` and run "
                 "`python -m ai_engine.cli download demucs-stems`."
             )
+        import os
+        import torch
         from demucs.pretrained import get_model
+
         _model = get_model("htdemucs")
-        _model.cpu()
+        if torch.cuda.is_available():
+            _model_device = "cuda"
+            _model.to("cuda")
+        else:
+            _model_device = "cpu"
+            _model.cpu()
+            cpu_count = os.cpu_count() or 1
+            if cpu_count > 1:
+                torch.set_num_threads(cpu_count)
         _model.eval()
 
     def unload_model(self) -> None:
-        global _model
+        global _model, _model_device
         _model = None
+        _model_device = "cpu"
         gc.collect()
 
     def validate_input(self, audio: AudioInput, config: SeparationConfig) -> None:
@@ -122,17 +135,18 @@ class StemSeparationAdapter:
         elif wav.shape[0] > 2:
             wav = wav[:2]
 
-        with torch.no_grad():
-            sources = _model.separate(wav[None])  # (1, sources, channels, samples)
+        with torch.inference_mode():
+            sources = _model.separate(wav[None].to(_model_device))  # (1, sources, channels, samples)
         sources = sources[0].cpu().numpy()       # (sources, channels, samples)
         names = _model.sources                   # ['drums','bass','other','vocals']
 
         tracks = []
         for i, name in enumerate(names):
             sig = sources[i].mean(axis=0)        # mono sum of stereo
-            sig = audio_utils.resample(
-                sig[None, :].astype(np.float32), self.sample_rate, audio.sample_rate
-            )[0]
+            if audio.sample_rate != self.sample_rate:
+                sig = audio_utils.resample(
+                    sig[None, :].astype(np.float32), self.sample_rate, audio.sample_rate
+                )[0]
             peak, rms = audio_utils.track_stats(sig)
             tracks.append(AudioTrack(
                 index=i, waveform=sig[None, :], sample_rate=audio.sample_rate,

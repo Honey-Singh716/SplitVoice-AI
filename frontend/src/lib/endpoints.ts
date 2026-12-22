@@ -80,3 +80,74 @@ export const exportJob = (jobId: string, format: "wav" | "mp3") =>
   apiFetch<{ url: string; format: string; object_path: string }>(
     `/jobs/${jobId}/export`, { method: "POST", json: { format } },
   );
+
+// ---- billing ----
+export interface BillingPlan {
+  code: string;
+  name: string;
+  monthly_price_inr: number;
+  yearly_price_inr: number;
+  monthly_audio_minutes: number;
+  yearly_audio_minutes: number;
+  features: { separation?: string[]; export?: string[] };
+}
+
+export interface BillingCurrent {
+  subscription: {
+    plan: BillingPlan;
+    status: string;
+    billing_period: "monthly" | "yearly";
+    started_at: string | null;
+    current_period_end: string | null;
+    cancel_at_period_end: boolean;
+  };
+  usage: {
+    used_seconds: number;
+    allowed_seconds: number;
+    used_minutes: number;
+    allowed_minutes: number;
+  };
+}
+
+export interface BillingInvoice {
+  id: string;
+  invoice_number: string;
+  plan_name: string;
+  amount_inr: number;
+  currency: string;
+  status: string;
+  issued_at: string | null;
+}
+
+export const getBillingPlans = () =>
+  apiFetch<{ plans: BillingPlan[]; provider: string }>("/billing/plans");
+
+export const getBillingCurrent = () =>
+  apiFetch<BillingCurrent>("/billing/current");
+
+export const getBillingInvoices = () =>
+  apiFetch<{ invoices: BillingInvoice[] }>("/billing/invoices");
+
+export const createBillingCheckout = (
+  plan: string,
+  billing_period: "monthly" | "yearly",
+  idempotencyKey?: string,
+) =>
+  apiFetch<{
+    order_id: string; status: string; amount_inr: number;
+    currency: string; billing_period: string; checkout_url: string; simulated: boolean;
+  }>("/billing/checkout", {
+    method: "POST",
+    json: { plan, billing_period },
+    headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+  });
+
+export const verifyBillingPayment = (order_id: string, outcome: "success" | "failed" | "cancelled") =>
+  apiFetch<{ status: string; invoice_id?: string; already_processed?: boolean }>(
+    "/billing/payments/verify", { method: "POST", json: { order_id, outcome } },
+  );
+
+export const cancelBillingSubscription = (reason?: string) =>
+  apiFetch<{ status: string; current_period_end: string | null }>(
+    "/billing/subscription/cancel", { method: "POST", json: { reason } },
+  );
