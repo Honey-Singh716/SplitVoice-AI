@@ -1,0 +1,29 @@
+[project]
+name = "voicesplit-ai-engine"
+version = "0.1.0"
+description = "Model-agnostic voice separation engine for VoiceSplit AI"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "soundfile>=0.12",
+]
+
+[project.optional-dependencies]
+inference = [
+    "torch>=2.2",
+    "torchaudio>=2.2",
+]
+singing = [
+    "demucs>=4.0",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ai_engine"]

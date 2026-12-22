@@ -1,0 +1,8 @@
+torch>=2.2
+torchaudio>=2.2
+numpy>=1.26
+soundfile>=0.12
+# Heavy/optional deps are imported lazily inside adapters:
+#   demucs   — only needed for singing mode
+#   pyannote — only needed for diarization labeling
+# ffmpeg   — system binary, not a pip package

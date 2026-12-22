@@ -1,0 +1,7 @@
+# Model weights live here — NEVER commit them.
+# Provision on demand via the CLI (Phase 1):
+#   python -m ai_engine.cli download speech-tasnet
+#   python -m ai_engine.cli download demucs-singing   (experimental, ~1-2 GB)
+#   python -m ai_engine.cli download diarization
+*/
+!.gitkeep

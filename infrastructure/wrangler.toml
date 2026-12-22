@@ -1,0 +1,5 @@
+# Optional: Cloudflare Pages config for the frontend.
+# Deploy: cd frontend && npm run build, then `npx wrangler pages deploy dist`.
+name = "voicesplit-ai"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-01-01"

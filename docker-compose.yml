@@ -1,0 +1,25 @@
+# Optional deployment convenience — NOT required for development.
+# Frontend deploys to Cloudflare Pages (see infrastructure/wrangler.toml);
+# backend can run locally or on any free-tier container host.
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ai-engine/models:/app/ai-engine/models:ro
+
+  worker:
+    build: ./local-worker
+    env_file: ./local-worker/.env
+    environment:
+      BACKEND_URL: http://backend:8000
+    volumes:
+      - ./ai-engine/models:/app/ai-engine/models:ro
+      - worker-workspace:/app/workspace
+    depends_on:
+      - backend
+
+volumes:
+  worker-workspace:

@@ -1,0 +1,32 @@
+# Secrets / env
+.env
+.env.*
+!.env.example
+!.env.local.example
+frontend/.env.local
+local-worker/.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+
+# AI weights — never commit (can be GBs)
+ai-engine/models/*
+!ai-engine/models/.gitignore
+local-worker/workspace/
+local-worker/worker_id.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

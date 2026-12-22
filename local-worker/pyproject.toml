@@ -1,0 +1,25 @@
+[project]
+name = "voicesplit-local-worker"
+version = "0.1.0"
+description = "VoiceSplit AI local CPU worker — polls backend, runs ai-engine"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+    "voicesplit-ai-engine",   # local path dep, see [tool.uv.sources] / pip -e
+]
+
+[project.optional-dependencies]
+inference = [
+    "torch>=2.2",
+    "torchaudio>=2.2",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["worker"]
