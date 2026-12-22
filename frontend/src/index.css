@@ -103,3 +103,16 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .auth-fade { animation: none; }
 }
+
+/* ---- Reference landing animations (VoiceSplit-Landing.html port) ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .vs-bar { animation: vs-bounce 1.3s ease-in-out var(--lag) infinite alternate; }
+  .vs-ray { animation: vs-trace 4s linear var(--start) infinite; stroke-dashoffset: 12; }
+  .vs-hub { animation: vs-pulse 4s ease-in-out infinite; }
+}
+.vs-bar { transform-box: fill-box; transform-origin: center; }
+.vs-ray { stroke-dasharray: 11 125; stroke-dashoffset: -38; }
+.vs-hub { filter: drop-shadow(0 0 12px #16e69788); }
+@keyframes vs-bounce { 0% { transform: scaleY(.52); } 50% { transform: scaleY(1.08); } 100% { transform: scaleY(.72); } }
+@keyframes vs-trace { 0% { stroke-dashoffset: 12; } 30%, 100% { stroke-dashoffset: -102; } }
+@keyframes vs-pulse { 0%, 45%, 100% { filter: drop-shadow(0 0 8px #16e69777); } 26% { filter: drop-shadow(0 0 22px #44ffbb); } }

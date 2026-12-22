@@ -1,141 +1,70 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { AudioLines, Menu, X } from "lucide-react";
 import { useAuth } from "../../lib/auth";
 
 const LINKS = [
-  { label: "Features", href: "#features" },
-  { label: "Music", href: "#music" },
-  { label: "How It Works", href: "#how-it-works" },
-  { label: "Use Cases", href: "#use-cases" },
-  { label: "Technology", href: "#technology" },
-  { label: "Pricing", href: "#pricing" },
-];
+  ["#demo", "Demo"],
+  ["#features", "Features"],
+  ["#how", "How it works"],
+  ["#uses", "Use cases"],
+  ["#pricing", "Pricing"],
+] as const;
 
-const SECTIONS = LINKS.map((l) => l.href.slice(1));
-
+/** Reference-style sticky header — logo, anchor links, sign in / get started. */
 export default function Navbar() {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { session } = useAuth();
   const { pathname } = useLocation();
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState<string>("");
+  const home = pathname === "/";
+  const href = (h: string) => (home ? h : `/${h}`);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Active section tracking
-  useEffect(() => {
-    const els = SECTIONS
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => el !== null);
-    if (els.length === 0) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setActive(`#${e.target.id}`);
-        }
-      },
-      { rootMargin: "-40% 0px -55% 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [pathname]);
-
-  const href = (h: string) => (pathname === "/" ? h : `/${h}`);
-
   return (
-    <header
-      className={`sticky top-0 z-50 border-b transition-colors duration-300 ${
-        scrolled || open
-          ? "border-ink-700 bg-ink-950/90 backdrop-blur-md"
-          : "border-transparent bg-transparent"
-      }`}
-    >
-      <nav
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6"
-        aria-label="Main"
-      >
-        <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-500/15">
-            <AudioLines className="h-4.5 w-4.5 text-accent-400" aria-hidden />
-          </span>
-          VoiceSplit<span className="text-accent-400">AI</span>
+    <header className={`sticky top-0 z-50 border-b backdrop-blur-md transition-colors ${
+      scrolled ? "border-white/10 bg-[#050d0a]/95" : "border-transparent bg-[#050d0a]/80"
+    }`}>
+      <nav className="mx-auto flex min-h-[72px] w-[min(89%,1280px)] items-center justify-between gap-6">
+        <Link to="/" className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.03em]">
+          <svg viewBox="0 0 36 36" className="h-7 w-7" fill="none" stroke="#64efac" strokeWidth="3.6" strokeLinecap="round" aria-hidden>
+            <path d="M3 15v6M9 9v18M15 3v30M21 12v12M27 7v22M33 15v6" />
+          </svg>
+          VoiceSplit AI
         </Link>
 
-        {/* Desktop links */}
-        <div className="hidden items-center gap-1 lg:flex">
-          {LINKS.map((l) => (
-            <a
-              key={l.href}
-              href={href(l.href)}
-              className={`rounded-md px-3 py-2 text-sm transition-colors ${
-                active === l.href
-                  ? "text-accent-300"
-                  : "text-mist-300 hover:bg-ink-800 hover:text-mist-100"
-              }`}
-              aria-current={active === l.href ? "true" : undefined}
-            >
-              {l.label}
+        <div className={`items-center gap-6 text-sm font-medium text-[#bfd0c8] max-lg:absolute max-lg:inset-x-0 max-lg:top-[72px] max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:border-b max-lg:border-white/10 max-lg:bg-[#050d0a] max-lg:p-4 max-lg:text-base ${open ? "max-lg:flex" : "max-lg:hidden"} lg:flex`}>
+          {LINKS.map(([h, label]) => (
+            <a key={h} href={href(h)} onClick={() => setOpen(false)}
+              className="rounded-lg px-2 py-1.5 transition hover:text-[#61f6b7] max-lg:px-3 max-lg:py-2.5">
+              {label}
             </a>
           ))}
         </div>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          {session ? (
-            <Link to="/dashboard" className="btn-primary">Dashboard</Link>
-          ) : (
-            <>
-              <Link to="/login" className="btn-ghost">Sign in</Link>
-              <Link to="/register" className="btn-primary">Get started</Link>
-            </>
-          )}
+        <div className="flex items-center gap-3">
+          <Link to={session ? "/dashboard" : "/login"}
+            className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-[#bfd0c8] transition hover:text-[#61f6b7] sm:block">
+            {session ? "Dashboard" : "Sign in"}
+          </Link>
+          <Link to={session ? "/dashboard" : "/register"}
+            className="hidden rounded-xl bg-gradient-to-r from-[#89f9c7] to-[#42e69e] px-4 py-2.5 text-sm font-semibold text-[#042117] transition hover:-translate-y-0.5 sm:inline-flex">
+            {session ? "Open app" : "Get started"}
+          </Link>
+          <button
+            className="grid h-10 w-10 place-items-center rounded-lg border border-[#395448] text-lg lg:hidden"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open} aria-label="Toggle menu"
+          >
+            ☰
+          </button>
         </div>
-
-        {/* Mobile toggle */}
-        <button
-          className="btn-ghost p-2 lg:hidden"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-label={open ? "Close menu" : "Open menu"}
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
       </nav>
-
-      {/* Mobile menu */}
-      {open && (
-        <div className="border-t border-ink-800 bg-ink-950/95 px-4 pb-6 pt-2 backdrop-blur-md lg:hidden">
-          <div className="flex flex-col">
-            {LINKS.map((l) => (
-              <a
-                key={l.href}
-                href={href(l.href)}
-                onClick={() => setOpen(false)}
-                className={`rounded-md px-3 py-3 text-base ${
-                  active === l.href ? "text-accent-300" : "text-mist-200"
-                }`}
-              >
-                {l.label}
-              </a>
-            ))}
-            <div className="mt-3 flex gap-2 border-t border-ink-800 pt-4">
-              {session ? (
-                <Link to="/dashboard" className="btn-primary flex-1" onClick={() => setOpen(false)}>Dashboard</Link>
-              ) : (
-                <>
-                  <Link to="/login" className="btn-secondary flex-1" onClick={() => setOpen(false)}>Sign in</Link>
-                  <Link to="/register" className="btn-primary flex-1" onClick={() => setOpen(false)}>Get started</Link>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

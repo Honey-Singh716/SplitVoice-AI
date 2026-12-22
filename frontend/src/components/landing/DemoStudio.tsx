@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Pause, Play } from "lucide-react";
-import Reveal from "./Reveal";
 import {
   DEMO_RATE, SPEECH_URLS, SPEECH_STEMS, MUSIC_STEMS,
   synthMusicStem, encodeWav, bufferToMono, peaksFrom,
@@ -203,152 +201,153 @@ export default function DemoStudio() {
     setMuted((m) => m.map(() => false));
   };
 
+  const resetMix = () => {
+    setMuted(stems.map(() => false));
+    setLevels(stems.map(() => 1));
+    setSolo(-1);
+  };
+
   return (
-    <section id="demo" className="scroll-mt-20 py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <Reveal>
-          <div className="max-w-2xl">
-            <p className="text-2xs font-semibold uppercase tracking-widest text-accent-400">
-              Interactive demo
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-              Hear the separation before you commit.
+    <section id="demo" className="scroll-mt-20 py-16 lg:py-20">
+      <div className="mx-auto w-[min(89%,1280px)]">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#61f6b7]">Interactive demo</p>
+            <h2 className="mt-2 text-[clamp(28px,3vw,44px)] font-bold leading-[1.05] tracking-[-0.04em]">
+              Hear the difference.
             </h2>
-            <p className="mt-4 text-mist-400">
-              This sample studio runs entirely in your browser — real audio
-              playback, mute, solo, volume and WAV export. Speech stems are a
-              prepared two-speaker recording; music stems are synthesized to
-              demonstrate the controls. Your own uploads are processed by the
-              AI engine server-side.
+            <p className="mt-2 text-[15px] text-[#a7b9b1]">
+              Press play, then solo a track to hear it on its own. Runs entirely in your browser — your own uploads are processed server-side.
             </p>
           </div>
-        </Reveal>
+          <div className="flex rounded-[14px] border border-[#20352e] bg-[#0d1915] p-1">
+            {(["speech", "music"] as Mode[]).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                aria-pressed={mode === m}
+                className={`rounded-[10px] px-5 py-2 text-sm font-semibold transition ${
+                  mode === m ? "bg-[#193e30] text-[#61f6b7]" : "text-[#a7b9b1] hover:text-white"
+                }`}
+              >
+                {m === "speech" ? "Speech" : "Music"}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <Reveal delay={120}>
-          <div className="card mt-10 overflow-hidden">
-            {/* mode tabs */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-700 bg-ink-850/60 px-5 py-3">
-              <div className="flex rounded-lg border border-ink-700 bg-ink-900 p-1">
-                {(["speech", "music"] as Mode[]).map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => setMode(m)}
-                    aria-pressed={mode === m}
-                    className={`rounded-md px-4 py-1.5 text-sm font-semibold transition ${
-                      mode === m ? "bg-accent-500/15 text-accent-300" : "text-mist-400 hover:text-mist-200"
-                    }`}
+        <div className="overflow-hidden rounded-[20px] border border-[#20352e] bg-[#0c1814] shadow-[0_20px_60px_#0002]">
+          {/* transport toolbar */}
+          <div className="flex items-center gap-4 border-b border-[#20352e] px-6 py-4">
+            <button
+              onClick={() => (playing ? pause() : play())}
+              disabled={!ready}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#61f6b7] text-lg text-[#062017] transition hover:brightness-110 disabled:opacity-40"
+              aria-label={playing ? "Pause sample" : "Play sample"}
+            >
+              {playing ? "Ⅱ" : "▶"}
+            </button>
+            <span className="w-10 font-mono text-[13px] text-[#c3d7ce]">{fmtTime(elapsed)}</span>
+            <input
+              type="range" min={0} max={8} step={0.01}
+              value={Math.min(8, elapsed)}
+              onChange={(e) => seek(parseFloat(e.target.value))}
+              className="h-1 min-w-0 flex-1 cursor-pointer accent-[#61f6b7]"
+              aria-label="Playback position"
+            />
+            <span className="w-10 text-right font-mono text-[13px] text-[#c3d7ce]">0:08</span>
+            <button
+              onClick={resetMix}
+              className="rounded-lg border border-[#30463e] bg-[#14231d] px-3 py-1.5 text-[13px] text-[#c3d7ce] transition hover:text-white"
+            >
+              Original mix
+            </button>
+          </div>
+
+          {/* lanes */}
+          <div>
+            {stems.map((stem, i) => {
+              const isMuted = muted[i] || (solo >= 0 && solo !== i);
+              const d = wavePaths[i];
+              return (
+                <div key={stem.id}
+                  className={`flex items-center gap-4 border-b border-[#20352e] px-6 py-4 last:border-0 transition-opacity sm:gap-5 ${isMuted ? "opacity-40" : ""}`}>
+                  <span className="w-24 shrink-0 truncate text-[15px] font-semibold" style={{ color: stem.color }}>
+                    {stem.label}
+                  </span>
+                  <div
+                    className="relative h-[58px] min-w-0 flex-1 cursor-pointer"
+                    onClick={(e) => {
+                      const r = e.currentTarget.getBoundingClientRect();
+                      seek(8 * ((e.clientX - r.left) / r.width));
+                    }}
+                    role="slider" aria-label={`${stem.label} waveform — click to seek`}
+                    aria-valuemin={0} aria-valuemax={8} aria-valuenow={Math.round(elapsed)}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowRight") seek(Math.min(8, elapsed + 1));
+                      if (e.key === "ArrowLeft") seek(Math.max(0, elapsed - 1));
+                    }}
                   >
-                    {m === "speech" ? "Speech" : "Music"}
-                  </button>
-                ))}
-              </div>
-              <span className="text-2xs text-mist-500">
-                {mode === "speech" ? "Prepared two-speaker sample" : "Synthesized instruments · prepared sample"}
-              </span>
-            </div>
-
-            {/* transport */}
-            <div className="flex items-center gap-4 border-b border-ink-700 px-5 py-4">
-              <button
-                onClick={() => (playing ? pause() : play())}
-                disabled={!ready}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-400 text-ink-950 transition hover:bg-accent-300 disabled:opacity-40"
-                aria-label={playing ? "Pause sample" : "Play sample"}
-              >
-                {playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
-              </button>
-              <span className="w-10 font-mono text-xs text-mist-300">{fmtTime(elapsed)}</span>
-              <input
-                type="range" min={0} max={8} step={0.01}
-                value={Math.min(8, elapsed)}
-                onChange={(e) => seek(parseFloat(e.target.value))}
-                className="h-1 flex-1 cursor-pointer accent-accent-400"
-                aria-label="Playback position"
-              />
-              <button
-                onClick={downloadMix}
-                className="btn-secondary flex items-center gap-2 px-3 py-2 text-xs"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden /> Download mix (WAV)
-              </button>
-            </div>
-
-            {/* lanes */}
-            <div className="divide-y divide-ink-800">
-              {stems.map((stem, i) => {
-                const isMuted = muted[i] || (solo >= 0 && solo !== i);
-                const d = wavePaths[i];
-                return (
-                  <div key={stem.id} className={`flex items-center gap-4 px-5 py-3 transition-opacity sm:gap-5 ${isMuted ? "opacity-40" : ""}`}>
-                    <span className="w-24 shrink-0 truncate text-sm font-semibold" style={{ color: stem.color }}>
-                      {stem.label}
-                    </span>
+                    {d ? (
+                      <svg viewBox="0 0 420 58" preserveAspectRatio="none" className="h-full w-full">
+                        <path d={d} fill="none" stroke={stem.color} strokeWidth="0.66" opacity="0.85" />
+                      </svg>
+                    ) : (
+                      <div className="h-full animate-pulse rounded bg-[#14231d]" />
+                    )}
                     <div
-                      className="relative h-14 min-w-0 flex-1 cursor-pointer"
-                      onClick={(e) => {
-                        const r = e.currentTarget.getBoundingClientRect();
-                        seek(8 * ((e.clientX - r.left) / r.width));
-                      }}
-                      role="slider" aria-label={`${stem.label} waveform — click to seek`}
-                      aria-valuemin={0} aria-valuemax={8} aria-valuenow={Math.round(elapsed)}
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "ArrowRight") seek(Math.min(8, elapsed + 1));
-                        if (e.key === "ArrowLeft") seek(Math.max(0, elapsed - 1));
-                      }}
-                    >
-                      {d ? (
-                        <svg viewBox="0 0 420 58" preserveAspectRatio="none" className="h-full w-full">
-                          <path d={d} fill="none" stroke={stem.color} strokeWidth="0.66" opacity="0.85" />
-                        </svg>
-                      ) : (
-                        <div className="h-full animate-pulse rounded bg-ink-800" />
-                      )}
-                      <div
-                        className="pointer-events-none absolute inset-y-0 w-px bg-white/70"
-                        style={{ left: `${(elapsed / 8) * 100}%` }}
-                      />
-                    </div>
-                    <button
-                      onClick={() => toggleMute(i)}
-                      aria-pressed={muted[i]}
-                      aria-label={`Mute ${stem.label}`}
-                      className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition ${
-                        muted[i] ? "border-red-500/50 bg-red-500/10 text-red-300" : "border-ink-600 text-mist-300 hover:text-mist-100"
-                      }`}
-                    >
-                      M
-                    </button>
-                    <button
-                      onClick={() => toggleSolo(i)}
-                      aria-pressed={solo === i}
-                      aria-label={`Solo ${stem.label}`}
-                      className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition ${
-                        solo === i ? "border-accent-500/60 bg-accent-500/15 text-accent-300" : "border-ink-600 text-mist-300 hover:text-mist-100"
-                      }`}
-                    >
-                      S
-                    </button>
-                    <input
-                      type="range" min={0} max={1} step={0.01}
-                      value={levels[i]}
-                      onChange={(e) => setLevels((l) => l.map((v, j) => (j === i ? parseFloat(e.target.value) : v)))}
-                      className="hidden w-20 cursor-pointer accent-accent-400 sm:block"
-                      aria-label={`${stem.label} volume`}
+                      className="pointer-events-none absolute inset-y-0 w-px bg-white"
+                      style={{ left: `${(elapsed / 8) * 100}%` }}
                     />
                   </div>
-                );
-              })}
-            </div>
-
-            <div className="border-t border-ink-700 bg-ink-850/40 px-5 py-3 text-2xs text-mist-500">
-              {mode === "speech"
-                ? "Speech stems: prepared two-speaker recording (synthesized voices)."
-                : "Music stems: synthesized instruments for demonstration."}{" "}
-              Mute, solo and volume affect both playback and the downloaded mix.
-            </div>
+                  <button
+                    onClick={() => toggleMute(i)}
+                    aria-pressed={muted[i]}
+                    aria-label={`Mute ${stem.label}`}
+                    className={`rounded-lg border px-2.5 py-1.5 text-[13px] font-semibold transition ${
+                      muted[i] ? "border-red-500/50 bg-red-500/10 text-red-300" : "border-[#30463e] bg-[#14231d] text-[#c3d7ce] hover:text-white"
+                    }`}
+                  >
+                    M
+                  </button>
+                  <button
+                    onClick={() => toggleSolo(i)}
+                    aria-pressed={solo === i}
+                    aria-label={`Solo ${stem.label}`}
+                    className={`rounded-lg border px-2.5 py-1.5 text-[13px] font-semibold transition ${
+                      solo === i ? "border-[#61f6b7]/60 bg-[#61f6b7]/15 text-[#61f6b7]" : "border-[#30463e] bg-[#14231d] text-[#c3d7ce] hover:text-white"
+                    }`}
+                  >
+                    S
+                  </button>
+                  <input
+                    type="range" min={0} max={1} step={0.01}
+                    value={levels[i]}
+                    onChange={(e) => setLevels((l) => l.map((v, j) => (j === i ? parseFloat(e.target.value) : v)))}
+                    className="w-16 cursor-pointer accent-[#61f6b7] sm:w-20"
+                    aria-label={`${stem.label} volume`}
+                  />
+                </div>
+              );
+            })}
           </div>
-        </Reveal>
+
+          {/* bottom toolbar */}
+          <div className="flex items-center justify-between gap-3 border-t border-[#20352e] bg-[#0c1814] px-6 py-3">
+            <small className="text-[13px] text-[#a7b9b1]">
+              {mode === "speech"
+                ? "Prepared two-speaker sample · synthesized voices"
+                : "Synthesized instruments · prepared sample"}
+            </small>
+            <button
+              onClick={downloadMix}
+              className="ml-auto rounded-lg px-3 py-1.5 text-[14px] font-semibold text-[#61f6b7] transition hover:brightness-125"
+            >
+              Download mix ↓
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );

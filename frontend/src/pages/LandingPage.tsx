@@ -1,42 +1,29 @@
 import Navbar from "../components/landing/Navbar";
-import Footer from "../components/landing/Footer";
-import HeroSection from "../components/landing/HeroSection";
-import ExperienceSection from "../components/landing/ExperienceSection";
+import HeroRef from "../components/landing/HeroRef";
 import DemoStudio from "../components/landing/DemoStudio";
-import ProblemSection from "../components/landing/ProblemSection";
-import SpeechSection from "../components/landing/SpeechSection";
-import MusicSection from "../components/landing/MusicSection";
-import FeaturesSection from "../components/landing/FeaturesSection";
-import HowItWorksSection from "../components/landing/HowItWorksSection";
-import UseCasesSection from "../components/landing/UseCasesSection";
-import TechnologySection from "../components/landing/TechnologySection";
-import TrustSection from "../components/landing/TrustSection";
-import FaqSection from "../components/landing/FaqSection";
-import PricingSection from "../components/landing/PricingSection";
-import CtaSection from "../components/landing/CtaSection";
+import {
+  FeaturesRef, HowRef, UsesRef, TrustRef, CtaRef,
+} from "../components/landing/SectionsRef";
+import { PricingFaqRef, FooterRef } from "../components/landing/EndRef";
 
-/** Single-page marketing site — all sections live here; nav uses anchors. */
+/** Landing page — faithful port of the approved VoiceSplit-Landing.html
+ *  reference, wired to real routes (/login, /register) and honest product
+ *  copy. Section order mirrors the reference exactly. */
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-ink-950">
+    <div className="min-h-screen bg-[#050c09] font-sans text-[#f5f9f7] antialiased">
       <Navbar />
       <main>
-        <HeroSection />
-        <ExperienceSection />
-        <MusicSection />
-        <SpeechSection />
+        <HeroRef />
         <DemoStudio />
-        <ProblemSection />
-        <FeaturesSection />
-        <HowItWorksSection />
-        <UseCasesSection />
-        <TechnologySection />
-        <TrustSection />
-        <FaqSection />
-        <PricingSection />
-        <CtaSection />
+        <FeaturesRef />
+        <HowRef />
+        <UsesRef />
+        <TrustRef />
+        <PricingFaqRef />
+        <CtaRef />
       </main>
-      <Footer />
+      <FooterRef />
     </div>
   );
 }
