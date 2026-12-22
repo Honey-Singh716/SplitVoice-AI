@@ -38,6 +38,7 @@ export default function UploadPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
+  const idemRef = useRef<string>(crypto.randomUUID());
 
   const [file, setFile] = useState<File | null>(null);
   const [meta, setMeta] = useState<FileMeta | null>(null);
@@ -56,6 +57,7 @@ export default function UploadPage() {
 
   const pickFile = async (f: File | null) => {
     setFile(f);
+    idemRef.current = crypto.randomUUID();
     setMeta(null);
     setUploadError(null);
     if (f) setMeta(await probeAudio(f));
@@ -88,6 +90,7 @@ export default function UploadPage() {
         project_id: projectId || undefined,
         processing_type: processingType,
         config: { max_speakers: maxSpeakers },
+        idempotency_key: idemRef.current,
       });
       return { asset, jobId: job.id as string | null };
     },

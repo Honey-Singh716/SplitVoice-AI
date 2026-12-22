@@ -22,9 +22,17 @@ async function authHeaders(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+const MAX_RETRIES = 2;
+
+async function fetchOnce(path: string, init: RequestInit): Promise<Response> {
+  return fetch(`${API_BASE}${path}`, init);
+}
+
 export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
   const { json, headers, ...rest } = init;
-  const res = await fetch(`${API_BASE}${path}`, {
+  const method = (rest.method ?? "GET").toUpperCase();
+  const idempotent = method === "GET" || method === "HEAD";
+  const requestInit: RequestInit = {
     ...rest,
     headers: {
       ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
@@ -32,7 +40,25 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
       ...(headers ?? {}),
     },
     body: json !== undefined ? JSON.stringify(json) : init.body,
-  });
+  };
+
+  let res: Response | null = null;
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt <= (idempotent ? MAX_RETRIES : 0); attempt++) {
+    if (attempt > 0) {
+      await new Promise((r) => setTimeout(r, 400 * attempt));
+    }
+    try {
+      res = await fetchOnce(path, requestInit);
+      // retry transient server errors on idempotent requests only
+      if (idempotent && res.status >= 500 && attempt < MAX_RETRIES) continue;
+      break;
+    } catch (e) {
+      lastErr = e;
+      if (!idempotent || attempt >= MAX_RETRIES) throw e;
+    }
+  }
+  if (!res) throw lastErr ?? new Error("Network request failed.");
   if (!res.ok) {
     let code = "HTTP_ERROR";
     let message = res.statusText;

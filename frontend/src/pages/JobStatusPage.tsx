@@ -7,7 +7,7 @@ import { PageHeader } from "../components/AppLayout";
 import { Badge, ErrorState, Spinner } from "../components/ui/Feedback";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { JobStatus } from "../lib/types";
 
 const STATUS_TONE: Record<JobStatus, "green" | "blue" | "red" | "amber" | "neutral"> = {
@@ -39,14 +39,18 @@ export default function JobStatusPage() {
         ? 2500 : false,
   });
 
+  const retryIdem = useRef<string | null>(null);
   const retry = useMutation({
-    mutationFn: () =>
-      createJob({
+    mutationFn: () => {
+      retryIdem.current ??= crypto.randomUUID();
+      return createJob({
         asset_id: j.source_asset_id!,
         project_id: j.project_id ?? undefined,
         processing_type: j.processing_type,
         config: { retry_of: j.id },
-      }),
+        idempotency_key: retryIdem.current,
+      });
+    },
     onSuccess: (job) => {
       toast("success", "Retry queued.");
       window.location.href = `/jobs/${job.id}`;

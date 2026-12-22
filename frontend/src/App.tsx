@@ -8,6 +8,7 @@ import { ToastProvider } from "./components/ui/Toast";
 import LandingPage from "./pages/LandingPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import AuthLayout from "./components/auth/AuthLayout";
+import ErrorBoundary from "./components/ErrorBoundary";
 import TermsPage from "./pages/TermsPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
+        <ErrorBoundary>
         <Routes>
           {/* Marketing homepage — owns its Navbar/Footer */}
           <Route path="/" element={<LandingPage />} />
@@ -60,6 +62,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </ErrorBoundary>
       </ToastProvider>
     </AuthProvider>
   );
